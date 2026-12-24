@@ -1,0 +1,14 @@
+# Never commit user packet captures or local runtime state
+/storage/captures/*
+/storage/cache/*
+/storage/reports/*
+!/storage/captures/.gitkeep
+*.pcap
+*.pcapng
+.env
+.env.*
+/vendor/
+/.phpunit.cache/
+/.phpunit.result.cache
+.DS_Store
+Thumbs.db
