@@ -17,6 +17,7 @@ Windows/XAMPP: configure Apache to serve only the public/ directory. Keep PHP's 
 ## Test
 
     php tests/smoke.php
+    php tests/pcap_reader.php
     python3 tests/http_upload.py
 
 The HTTP suite launches PHP on loopback, creates only synthetic captures, checks upload errors/statuses, verifies headers and confirms temporary files are removed.
@@ -27,3 +28,11 @@ The HTTP suite launches PHP on loopback, creates only synthetic captures, checks
 - The PHP upload path is used for analysis and not moved or stored; temporary files are removed after processing. PHP also removes uploads at request end. Session storage contains only the CSRF token, not capture data. Browser theme preference is the only persistent client setting.
 - Classic PCAP only; PCAPNG is M03. Ethernet and raw IP, basic IPv4/IPv6 and transport identification/ports. Unsupported or truncated frames may count without decoded fields; richer protocol support is planned.
 - Captures and exports can contain sensitive metadata. Local deployment is intended; the application's offline logic does not make remote hosting equivalent to local processing.
+
+## Classic PCAP reader (M02)
+
+- Reads classic PCAP 2.4, all four endian/precision variants. PCAPNG and other versions are not supported.
+- Each record has a 1-based packet number, 0-based file offset, captured and original wire lengths, timestamp seconds and fraction, and exact integer nanoseconds (`timestamp_ns`). The summary preserves exact `start_ns` and `end_ns`; legacy floating-point display fields may round nanoseconds.
+- Snapshot length must be between 1 byte and 16 MiB. Captured length cannot exceed wire length, snapshot length or the 256 KiB record cap. Truncated records, bad fractional timestamps and excessive packet counts reject the capture. A complete header with no records is valid; a zero-byte upload is not.
+- Link-type flags are preserved in `link_type_word`; the low 16 bits identify the link type. Flags are not interpreted by the alpha decoders. Unsupported link types still contribute to packet and byte totals.
+- The synthetic suite tests all four magic values, exact timestamps, out-of-order records, byte totals, offsets, zero-length records, empty captures, unsupported link types and malformed/limit cases. The reader accepts only regular local files; no network access.
