@@ -40,7 +40,7 @@ function m04category(string $frame,int $link,string $protocol,string $status): v
         "$link $protocol/$status: got ".$d['protocol'].'/'.$d['decode_status']);
     if ($status !== 'ok') m04check(!isset($d['sport'],$d['dport']), 'no untrusted port attribution');
 }
-$tcp=pack('nn',12345,443).str_repeat("\0",16);
+$tcp=pack('nnNNnnnn',12345,443,0,0,0x5010,8192,0,0);
 $udp=pack('nnnn',12345,53,8,0);
 $ipv4=m04ip4($tcp);
 $ipv6=m04ip6($udp,17);
