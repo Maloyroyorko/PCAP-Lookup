@@ -47,7 +47,7 @@ final class NetworkDecoder
             'fragmented'=>$fragmented, 'fragment_offset_bytes'=>$fragmentOffset, 'more_fragments'=>$more,
             'fragment_id'=>self::u16($b,$o+4), 'decode_status'=>$n < $o+$total ? 'truncated' : 'ok',
         ];
-        return self::transport($b, $result, $proto, $o+$ihl, min($n,$o+$total), !$fragmented);
+        return self::transport($b, $result, $proto, $o+$ihl, min($n,$o+$total), $o+$total, !$fragmented);
     }
 
     private static function ipv6(string $b, int $o): array
@@ -108,7 +108,7 @@ final class NetworkDecoder
                     }
                     $result['ip_header_length'] = $pos + 8 - $o;
                     // Neither first nor later fragments contribute transport ports; no reassembly.
-                    return $result + ['protocol'=>'IPv6-FRAGMENT','fragment_next_header'=>$following];
+                    return $result + ['protocol'=>'IPv6-FRAGMENT','fragment_next_header'=>$following,'transport_status'=>'fragmented'];
                 }
             }
             $pos += $size;
@@ -121,7 +121,7 @@ final class NetworkDecoder
         if (in_array($next,[135,139,140,253,254],true)) {
             return array_replace($result,self::failure('IPv6-EXT-UNSUPPORTED','unsupported'));
         }
-        return self::transport($b,$result,$next,$pos,$end,true);
+        return self::transport($b,$result,$next,$pos,$end,$declaredEnd,true);
     }
 
     private static function arp(string $b, int $o): array
@@ -146,17 +146,14 @@ final class NetworkDecoder
         return $result;
     }
 
-    private static function transport(string $b, array $result, int $proto, int $pos, int $end, bool $ports): array
+    private static function transport(string $b, array $result, int $proto, int $pos, int $end, int $declaredEnd, bool $allowTransport): array
     {
         $result['protocol'] = match ($proto) {
             6=>'TCP',17=>'UDP',1=>$result['ip_version']===4?'ICMP':'IP-1',
             58=>$result['ip_version']===6?'ICMPv6':'IP-58', default=>'IP-'.$proto,
         };
-        if ($ports && in_array($proto,[6,17],true) && $end-$pos >= 4) {
-            $result['sport'] = self::u16($b,$pos);
-            $result['dport'] = self::u16($b,$pos+2);
-        }
-        return $result;
+        if (!$allowTransport) return $result + ['transport_status'=>'fragmented'];
+        return $result + TransportDecoder::decode($b, $result['protocol'], $pos, $end, $declaredEnd);
     }
 
     private static function failure(string $protocol,string $status): array { return ['protocol'=>$protocol,'decode_status'=>$status]; }
