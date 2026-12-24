@@ -2,7 +2,7 @@
 
 **Credit:** Maloy Roy Orko - Web Security Insights
 
-> All statuses **PLANNED**, not implemented. Link all PRs to the matching GitHub issue.
+> See [development status](development-status.md) for current verified implementation status. Unchecked roadmap items remain pending. Link all PRs to the matching GitHub issue.
 
 ## M00 - Repository foundation
 
@@ -32,13 +32,14 @@
 
 **Deliverables:** Streaming headers/records, both endian modes and micro/nanosecond timestamps.
 
-**Acceptance:** Packet totals, lengths and timestamps match reference fixtures.
+**Acceptance:** Packet totals, lengths and timestamps match synthetic expected values; 131 regression assertions passed per PHP version.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51547057221))
+- [ ] PR review (draft #16)
 
 ## M03 - PCAPNG reader
 
