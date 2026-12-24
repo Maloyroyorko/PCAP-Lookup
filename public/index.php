@@ -129,8 +129,9 @@ function renderRows(array $rows): void
         <?php foreach ($data['warnings'] as $warning): ?>
             <p class="notice"><?= escape($warning) ?></p>
         <?php endforeach; ?>
+        <p class="meta">VLAN-tagged packets: <?= number_format($data['vlan_packets']) ?> · Fragmented packets: <?= number_format($data['fragmented_packets']) ?> (no reassembly or port attribution)</p>
         <div class="grid">
-            <?php foreach (['protocols' => 'Protocol categories', 'sources' => 'Source IP addresses', 'destinations' => 'Destination IP addresses', 'ports' => 'Destination ports'] as $key => $title): ?>
+            <?php foreach (['protocols' => 'Protocol categories', 'decode_statuses' => 'Header decoding status', 'sources' => 'Source IP addresses', 'destinations' => 'Destination IP addresses', 'ports' => 'Destination ports'] as $key => $title): ?>
                 <section class="panel">
                     <h2><?= escape($title) ?></h2>
                     <p class="meta">Showing up to 100 groups, ranked by packet count.</p>
