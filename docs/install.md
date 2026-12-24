@@ -10,7 +10,7 @@ From the repository root:
 
     php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S 127.0.0.1:8080 -t public
 
-Open http://127.0.0.1:8080. Upload a classic PCAP file up to 16 MiB. The theme defaults to system preference and can be switched in the top bar. Clear results returns to an empty dashboard.
+Open http://127.0.0.1:8080. Upload a classic PCAP or PCAPNG file up to 16 MiB. The theme defaults to system preference and can be switched in the top bar. Clear results returns to an empty dashboard.
 
 Windows/XAMPP: configure Apache to serve only the public/ directory. Keep PHP's upload_tmp_dir outside the public document root and restrict its permissions. Do not deploy this alpha publicly without authentication and a deployment review. For Apache/Nginx, configure body/time limits and HTTPS where applicable; cookie Secure is set for direct HTTPS requests.
 
@@ -18,6 +18,7 @@ Windows/XAMPP: configure Apache to serve only the public/ directory. Keep PHP's 
 
     php tests/smoke.php
     php tests/pcap_reader.php
+    php tests/pcapng_reader.php
     python3 tests/http_upload.py
 
 The HTTP suite launches PHP on loopback, creates only synthetic captures, checks upload errors/statuses, verifies headers and confirms temporary files are removed.
@@ -26,13 +27,21 @@ The HTTP suite launches PHP on loopback, creates only synthetic captures, checks
 
 - 16 MiB file, 200,000 packets, 256 KiB individual packet record, 10,000 groups each for source IPs, destination IPs, ports and conversations. Files exceeding analysis limits return a clear rejection rather than partial totals.
 - The PHP upload path is used for analysis and not moved or stored; temporary files are removed after processing. PHP also removes uploads at request end. Session storage contains only the CSRF token, not capture data. Browser theme preference is the only persistent client setting.
-- Classic PCAP only; PCAPNG is M03. Ethernet and raw IP, basic IPv4/IPv6 and transport identification/ports. Unsupported or truncated frames may count without decoded fields; richer protocol support is planned.
+- Classic PCAP 2.4 and PCAPNG 1.0. Ethernet and raw IP, basic IPv4/IPv6 and transport identification/ports. Unsupported or truncated frames may count without decoded fields; richer protocol support is planned.
 - Captures and exports can contain sensitive metadata. Local deployment is intended; the application's offline logic does not make remote hosting equivalent to local processing.
 
 ## Classic PCAP reader (M02)
 
-- Reads classic PCAP 2.4, all four endian/precision variants. PCAPNG and other versions are not supported.
-- Each record has a 1-based packet number, 0-based file offset, captured and original wire lengths, timestamp seconds and fraction, and exact integer nanoseconds (`timestamp_ns`). The summary preserves exact `start_ns` and `end_ns`; legacy floating-point display fields may round nanoseconds.
+- Reads classic PCAP 2.4, all four endian/precision variants. Other classic PCAP versions are not supported; PCAPNG has its own reader.
+- Each record has a 1-based packet number, 0-based file offset, captured and original wire lengths, timestamp seconds and fraction, and exact integer nanoseconds (`timestamp_ns`). The summary preserves exact `start_ns` and `end_ns`; legacy floating-point fields may round nanoseconds; the dashboard uses integer nanoseconds.
 - Snapshot length must be between 1 byte and 16 MiB. Captured length cannot exceed wire length, snapshot length or the 256 KiB record cap. Truncated records, bad fractional timestamps and excessive packet counts reject the capture. A complete header with no records is valid; a zero-byte upload is not.
 - Link-type flags are preserved in `link_type_word`; the low 16 bits identify the link type. Flags are not interpreted by the alpha decoders. Unsupported link types still contribute to packet and byte totals.
 - The synthetic suite tests all four magic values, exact timestamps, out-of-order records, byte totals, offsets, zero-length records, empty captures, unsupported link types and malformed/limit cases. The reader accepts only regular local files; no network access.
+
+## PCAPNG reader (M03)
+
+- Supports version 1.0 Section Header, Interface Description, Enhanced Packet and Simple Packet Blocks. Byte order and interface IDs reset at section boundaries; the dashboard lists all section/interface pairs and link types.
+- Enhanced records retain the unsigned timestamp high/low words, resolution base/exponent and signed seconds offset. The default is decimal microseconds. Both decimal and binary resolutions (exponents 0–127) are normalized by integer arithmetic to whole nanoseconds, rounded down if needed. Such rounding is counted. Timestamps and offsets outside the supported signed 64-bit nanosecond range are rejected; an unshifted timestamp must also fit that range. Simple Packet Blocks have no timestamp and do not affect time bounds.
+- Snapshot length zero means unlimited at the interface level; application caps still apply. In addition to M02 limits: 1 MiB per block, 300,000 blocks, 1,024 interfaces and 1,024 sections per capture. Declared finite section lengths, mirrored block lengths, alignment, packet data, option bounds and interface references are checked.
+- Unknown/non-interpreted blocks are counted and skipped, not decoded (including decryption secrets blocks). Obsolete Packet Blocks are rejected rather than silently losing traffic. No payload extraction, live capture or decryption is performed. Only Ethernet/raw IP are currently decoded; other link types contribute to totals without decoded IP fields.
+- Synthetic tests include both section endiannesses, mixed interfaces, exact and subnanosecond timestamps, timestamp-free records, malformed lengths and options, and valid/rejected uploads. No independent real-world or reference-tool comparison is claimed.
