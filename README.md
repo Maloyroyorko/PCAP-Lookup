@@ -4,7 +4,7 @@
 
 **Creator:** Maloy Roy Orko | Web Security Insights
 
-> **Status:** Project architecture and milestones prepared. The full analyzer is **not implemented** in this GitHub repository yet; M00–M14 track the implementation and validation.
+> **Status:** Alpha on the development branch. M01–M03 implementation and synthetic acceptance checks have passed; draft PR #16 awaits review. The full analyzer and production deployment are not complete. See [development status](docs/development-status.md).
 
 ## Goals
 
@@ -13,6 +13,12 @@ Provide a browser dashboard for PCAP/PCAPNG analysis: communicating IP addresses
 ## Technical direction
 
 Raw PHP 8.2+ backend, HTML/CSS/vanilla JavaScript, no mandatory runtime framework, no paid services, no AI requirement. Offline-first; optional SQLite for bounded-memory aggregation. Keep uploaded captures outside the public root and label protocol inference accurately.
+
+## Run the alpha locally
+
+    php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S 127.0.0.1:8080 -t public
+
+Open http://127.0.0.1:8080 and upload a classic PCAP 2.4 or PCAPNG 1.0 capture (up to 16 MiB). For current limitations and tests see [setup](docs/install.md).
 
 ## Documentation
 
