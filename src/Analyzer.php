@@ -4,12 +4,14 @@ namespace PcapLookup;
 use RuntimeException;
 use PcapLookup\Decode\LinkDecoder;
 use PcapLookup\Decode\NetworkDecoder;
+use PcapLookup\Analysis\ConversationAggregator;
 
 require_once __DIR__ . '/Capture/PcapReader.php';
 require_once __DIR__ . '/Capture/PcapngReader.php';
 require_once __DIR__ . '/Decode/LinkDecoder.php';
 require_once __DIR__ . '/Decode/TransportDecoder.php';
 require_once __DIR__ . '/Decode/NetworkDecoder.php';
+require_once __DIR__ . '/Analysis/ConversationAggregator.php';
 
 /** Basic IPv4/IPv6, TCP/UDP, ICMP, and ARP traffic statistics. */
 final class Analyzer {
@@ -18,7 +20,8 @@ final class Analyzer {
         if (str_contains($file, '://') || !is_file($file)) throw new RuntimeException('Local file required.');
         $magic = @file_get_contents($file, false, null, 0, 4);
         $reader = $magic === "\x0a\x0d\x0d\x0a" ? new PcapngReader() : new PcapReader();
-        $meta=$reader->read($file, function(array $p) use (&$out): void {
+        $conversations = new ConversationAggregator();
+        $meta=$reader->read($file, function(array $p) use (&$out,$conversations): void {
             $out['packets']++; $out['bytes']+=$p['captured'];$out['wire_bytes']+=$p['wire'];
             if ($p['timestamp_ns'] !== null && ($out['start_ns'] === null || $p['timestamp_ns'] < $out['start_ns'])) {
                 $out['start_ns'] = $p['timestamp_ns'];
@@ -35,20 +38,12 @@ final class Analyzer {
             if ($d['fragmented']??false) ++$out['fragmented_packets'];
             if (!empty($d['vlan_tags'])) ++$out['vlan_packets'];
             self::transportStats($out, $d);
+            $conversations->observe($d,$p['captured'],$p['wire'],$p['timestamp_ns']);
             if (!isset($d['src'],$d['dst']) || $status === 'malformed') return;
-            foreach (['sources'=>$d['src'],'destinations'=>$d['dst']] as $bucket=>$ip) {
-                if (!isset($out[$bucket][$ip]) && count($out[$bucket]) >= 10000) throw new RuntimeException('Endpoint group limit exceeded.');
-                $out[$bucket][$ip]=($out[$bucket][$ip]??0)+1;
-            }
-            $left=$d['src'].(isset($d['sport'])?':'.$d['sport']:'');
-            $right=$d['dst'].(isset($d['dport'])?':'.$d['dport']:'');
-            $pair=[$left,$right];sort($pair,SORT_STRING);
-            $key=implode(' | ',$pair).' | '.$proto;
-            if (!isset($out['conversations'][$key]) && count($out['conversations']) >= 10000) throw new RuntimeException('Conversation group limit exceeded.');
-            $out['conversations'][$key]['packets']=($out['conversations'][$key]['packets']??0)+1;
-            $out['conversations'][$key]['bytes']=($out['conversations'][$key]['bytes']??0)+$p['captured'];
             if (isset($d['dport'])) {$port=(string)$d['dport'];if (!isset($out['ports'][$port]) && count($out['ports']) >= 10000) throw new RuntimeException('Port group limit exceeded.');$out['ports'][$port]=($out['ports'][$port]??0)+1;}
         });
+        $out=array_replace($out,$conversations->summary());
+        $out['unassigned_ip_totals']=['packets'=>$out['packets']-$out['conversation_totals']['packets'],'bytes'=>$out['bytes']-$out['conversation_totals']['bytes'],'wire_bytes'=>$out['wire_bytes']-$out['conversation_totals']['wire_bytes']];
         $out['metadata']=$meta;
         $links = $meta['link_types'] ?? [$meta['link_type']];
         if (array_diff($links, LinkDecoder::SUPPORTED)) $out['warnings'][]='Some link types cannot yet be decoded; totals include their frames.';
@@ -56,7 +51,6 @@ final class Analyzer {
         if (($meta['subnanosecond_packets'] ?? 0) > 0) $out['warnings'][]='Subnanosecond timestamps are rounded down to whole nanoseconds.';
         if (($meta['skipped_blocks'] ?? 0) > 0) $out['warnings'][]='Some non-supported PCAPNG block types were skipped.';
         foreach (['protocols','sources','destinations','ports','decode_statuses','transport_statuses','tcp_flags','icmp_types'] as $k) arsort($out[$k]);
-        uasort($out['conversations'],static fn($a,$b)=>$b['packets']<=>$a['packets']);
         return $out;
     }
     /** Aggregate observed header data only; no payload storage or session inference. */
