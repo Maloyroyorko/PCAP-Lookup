@@ -1,0 +1,127 @@
+"""Local-only M01 integration checks using synthetic, header-only PCAP fixtures."""
+import http.cookiejar
+import pathlib
+import re
+import socket
+import struct
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+LIMIT = 16 * 1024 * 1024
+
+def fixture():
+    global_header = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)
+    frame = bytes.fromhex("00112233445566778899aabb0800450000280000000040060000c0000201c6336402")
+    frame += struct.pack("!HHIIHHHH", 12345, 443, 1, 0, 0x5010, 8192, 0, 0)
+    return global_header + struct.pack("<IIII", 1700000000, 123456, len(frame), len(frame)) + frame
+
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+def multipart(fields, filename=None, capture=None, file_field="capture"):
+    boundary = uuid.uuid4().hex
+    chunks = []
+    for key, value in fields:
+        chunks.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
+    if filename is not None:
+        chunks.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode())
+        chunks.extend([capture, b"\r\n"])
+    chunks.append(f"--{boundary}--\r\n".encode())
+    return b"".join(chunks), "multipart/form-data; boundary=" + boundary
+
+def run():
+    with tempfile.TemporaryDirectory(prefix="pcap-lookup-test-") as tmp:
+        tmp = pathlib.Path(tmp)
+        uploads = tmp / "uploads"
+        sessions = tmp / "sessions"
+        uploads.mkdir(mode=0o700)
+        sessions.mkdir(mode=0o700)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        url = f"http://127.0.0.1:{port}/"
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        log_path = tmp / "server.log"
+        with log_path.open("wb") as log:
+            server = subprocess.Popen(
+                ["php", "-d", "upload_max_filesize=18M", "-d", "post_max_size=20M",
+                 "-d", "memory_limit=128M", "-d", "display_errors=0",
+                 "-d", f"upload_tmp_dir={uploads}", "-d", f"session.save_path={sessions}",
+                 "-S", f"127.0.0.1:{port}", "-t", str(ROOT / "public")],
+                cwd=ROOT, stdout=log, stderr=log,
+            )
+            try:
+                def request(path="", body=None, content_type=None, method=None):
+                    headers = {"Content-Type": content_type} if content_type else {}
+                    req = urllib.request.Request(url + path, data=body, headers=headers, method=method)
+                    try:
+                        response = opener.open(req, timeout=20)
+                    except urllib.error.HTTPError as error:
+                        response = error
+                    with response:
+                        return response.status, response.headers, response.read().decode("utf-8", errors="replace")
+                for _ in range(60):
+                    try:
+                        status, headers, html = request()
+                        break
+                    except OSError:
+                        time.sleep(0.1)
+                else:
+                    raise AssertionError("Local PHP server did not start")
+                check(status == 200 and "No capture analyzed" in html, "GET dashboard")
+                check("no-store" in headers.get("Cache-Control", ""), "no-store")
+                check("frame-ancestors 'none'" in headers.get("Content-Security-Policy", ""), "CSP")
+                cookie = headers.get("Set-Cookie", "")
+                check("HttpOnly" in cookie and "SameSite=Strict" in cookie, "session cookie flags")
+                csrf = re.search(r'name="csrf" value="([a-f0-9]{64})"', html).group(1)
+                print("PASS: dashboard, security headers and session cookie")
+                for asset in ("assets/app.css", "assets/theme.js"):
+                    check(request(asset)[0] == 200, "Asset unavailable: " + asset)
+                print("PASS: local CSS and theme JS assets")
+                def upload(expected, label, data=None, fields=None, file_field="capture", filename="synthetic.pcap", marker=None):
+                    body, ct = multipart(fields if fields is not None else [("csrf", csrf)], filename, data, file_field)
+                    code, response_headers, page = request(body=body, content_type=ct)
+                    check(code == expected, f"{label}: HTTP {code}, expected {expected}")
+                    if marker:
+                        check(marker in page, f"{label}: missing marker")
+                    if expected != 200:
+                        check("Capture summary</h2>" not in page, f"{label}: unexpected results")
+                    check(not any(uploads.iterdir()), f"{label}: temporary capture retained")
+                    print("PASS:", label)
+                    return page
+                page = upload(200, "valid classic PCAP", fixture(), marker="Capture summary")
+                check("192.0.2.1" in page and "198.51.100.2" in page and "TCP" in page, "Decoded metadata not shown")
+                upload(403, "missing CSRF", fixture(), fields=[])
+                upload(403, "wrong CSRF", fixture(), fields=[("csrf", "invalid")])
+                upload(403, "non-scalar CSRF", fixture(), fields=[("csrf[]", csrf)])
+                upload(400, "missing capture", filename=None)
+                upload(400, "non-scalar upload", fixture(), file_field="capture[]")
+                upload(422, "empty capture", b"")
+                upload(415, "invalid signature", b"not a capture".ljust(32, b" "))
+                upload(422, "truncated packet", fixture()[:-1])
+                upload(422, "invalid header version", fixture()[:4] + b"\x00\x00" + fixture()[6:])
+                upload(413, "capture over application limit", b"\x00" * (LIMIT + 1))
+                upload(200, "filename ignored", fixture(), filename="untrusted-name.pcap", marker="Capture summary")
+                code, _, page = request()
+                check(code == 200 and "No capture analyzed" in page, "Clear results")
+                check("192.0.2.1" not in page, "Capture data persisted into another GET")
+                check(request(method="PUT")[0] == 405, "Unsupported method")
+                check(request("src/Analyzer.php")[0] == 404, "Source outside web root")
+                print("PASS: clear results, unsupported method, private source path")
+                print("All M01 HTTP acceptance checks passed.")
+            finally:
+                server.terminate()
+                try:
+                    server.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    server.kill()
+                    server.wait()
+
+if __name__ == "__main__":
+    run()
