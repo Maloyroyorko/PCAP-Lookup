@@ -39,6 +39,17 @@ def m04_fixture():
     global_header = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 276)
     return global_header + b"".join(struct.pack("<IIII", 1, 0, len(frame), len(frame)) + frame for frame in [vlan, fragment])
 
+def m05_fixture():
+    # Synthetic normal TCP ACK, malformed TCP offset, UDP and ICMP headers.
+    ip = fixture()[54:]
+    malformed = bytearray(ip)
+    malformed[20:24] = struct.pack("!HH", 12345, 444)
+    malformed[32] = 0
+    udp = bytes.fromhex("4500001c002a000040110000c0000201c6336402") + struct.pack("!HHHH", 12345, 53, 8, 0)
+    icmp = bytes.fromhex("4500001c002a000040010000c0000201c6336402") + struct.pack("!BBHHH", 8, 0, 0, 1, 2)
+    gh = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 101)
+    return gh + b"".join(struct.pack("<IIII", 1, 0, len(frame), len(frame)) + frame for frame in [ip, malformed, udp, icmp])
+
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
@@ -125,6 +136,10 @@ def run():
                 check("VLAN-tagged packets: 1" in page and "Fragmented packets: 1" in page, "M04 counters absent")
                 check("192.0.2.1" in page and "198.51.100.2" in page and "TCP" in page and "UDP" in page, "M04 endpoints absent")
                 check("<td>443</td>" in page and "<td>53</td>" not in page, "Fragment port attribution")
+                page = upload(200, "observed transport metadata", m05_fixture(), marker="Observed transport statistics")
+                check("Transport decoding status" in page and "Observed TCP flags" in page and "ICMP type/code counts" in page, "M05 panels absent")
+                check("<td>443</td>" in page and "<td>53</td>" in page and "<td>444</td>" not in page, "Validated port attribution")
+                check("<td>ACK</td>" in page and "<td>ICMP 8/0</td>" in page and "<td>malformed</td>" in page, "Transport observations absent")
                 upload(403, "missing CSRF", fixture(), fields=[])
                 upload(403, "wrong CSRF", fixture(), fields=[("csrf", "invalid")])
                 upload(403, "non-scalar CSRF", fixture(), fields=[("csrf[]", csrf)])
