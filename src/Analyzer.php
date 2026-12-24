@@ -8,12 +8,13 @@ use PcapLookup\Decode\NetworkDecoder;
 require_once __DIR__ . '/Capture/PcapReader.php';
 require_once __DIR__ . '/Capture/PcapngReader.php';
 require_once __DIR__ . '/Decode/LinkDecoder.php';
+require_once __DIR__ . '/Decode/TransportDecoder.php';
 require_once __DIR__ . '/Decode/NetworkDecoder.php';
 
 /** Basic IPv4/IPv6, TCP/UDP, ICMP, and ARP traffic statistics. */
 final class Analyzer {
     public function analyze(string $file): array {
-        $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'start_ns'=>null,'end_ns'=>null,'warnings'=>[],'decode_statuses'=>[],'fragmented_packets'=>0,'vlan_packets'=>0];
+        $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'start_ns'=>null,'end_ns'=>null,'warnings'=>[],'decode_statuses'=>[],'fragmented_packets'=>0,'vlan_packets'=>0,'transport_statuses'=>[],'transport_stats'=>[],'tcp_flags'=>[],'icmp_types'=>[]];
         if (str_contains($file, '://') || !is_file($file)) throw new RuntimeException('Local file required.');
         $magic = @file_get_contents($file, false, null, 0, 4);
         $reader = $magic === "\x0a\x0d\x0d\x0a" ? new PcapngReader() : new PcapReader();
@@ -33,6 +34,7 @@ final class Analyzer {
             $out['decode_statuses'][$status]=($out['decode_statuses'][$status]??0)+1;
             if ($d['fragmented']??false) ++$out['fragmented_packets'];
             if (!empty($d['vlan_tags'])) ++$out['vlan_packets'];
+            self::transportStats($out, $d);
             if (!isset($d['src'],$d['dst']) || $status === 'malformed') return;
             foreach (['sources'=>$d['src'],'destinations'=>$d['dst']] as $bucket=>$ip) {
                 if (!isset($out[$bucket][$ip]) && count($out[$bucket]) >= 10000) throw new RuntimeException('Endpoint group limit exceeded.');
@@ -53,9 +55,38 @@ final class Analyzer {
         if (($meta['untimed_packets'] ?? 0) > 0) $out['warnings'][]='Simple Packet Blocks have no timestamp and are excluded from time bounds.';
         if (($meta['subnanosecond_packets'] ?? 0) > 0) $out['warnings'][]='Subnanosecond timestamps are rounded down to whole nanoseconds.';
         if (($meta['skipped_blocks'] ?? 0) > 0) $out['warnings'][]='Some non-supported PCAPNG block types were skipped.';
-        foreach (['protocols','sources','destinations','ports','decode_statuses'] as $k) arsort($out[$k]);
+        foreach (['protocols','sources','destinations','ports','decode_statuses','transport_statuses','tcp_flags','icmp_types'] as $k) arsort($out[$k]);
         uasort($out['conversations'],static fn($a,$b)=>$b['packets']<=>$a['packets']);
         return $out;
+    }
+    /** Aggregate observed header data only; no payload storage or session inference. */
+    private static function transportStats(array &$out, array $d): void {
+        $status=$d['transport_status']??'not_applicable';
+        $out['transport_statuses'][$status]=($out['transport_statuses'][$status]??0)+1;
+        if (!isset($d['transport_protocol'])) return;
+        $protocol=$d['transport_protocol'];
+        if (!isset($out['transport_stats'][$protocol])) {
+            $out['transport_stats'][$protocol]=[
+                'observed'=>0,'valid_headers'=>0,'declared_bytes'=>0,'captured_bytes'=>0,
+                'declared_body_bytes'=>0,'captured_body_bytes'=>0,
+            ];
+        }
+        $s=&$out['transport_stats'][$protocol];
+        ++$s['observed'];
+        if (!($d['transport_header_valid']??false)) return;
+        ++$s['valid_headers'];
+        $s['declared_bytes']+=$d['transport_declared_length'];
+        $s['captured_bytes']+=$d['transport_captured_length'];
+        $s['declared_body_bytes']+=$d['transport_declared_body_bytes'];
+        $s['captured_body_bytes']+=$d['transport_captured_body_bytes'];
+        if ($protocol==='TCP') {
+            foreach ($d['tcp_flags'] ?: ['None'] as $flag) $out['tcp_flags'][$flag]=($out['tcp_flags'][$flag]??0)+1;
+        }
+        if (isset($d['icmp_type'],$d['icmp_code'])) {
+            $key=$protocol.' '.$d['icmp_type'].'/'.$d['icmp_code'];
+            if (!isset($out['icmp_types'][$key]) && count($out['icmp_types'])>=10000) throw new RuntimeException('ICMP type/code group limit exceeded.');
+            $out['icmp_types'][$key]=($out['icmp_types'][$key]??0)+1;
+        }
     }
     public static function decode(string $b,int $link): array {
         return NetworkDecoder::decode($b, LinkDecoder::decode($b, $link));
