@@ -2,14 +2,18 @@
 declare(strict_types=1);
 namespace PcapLookup;
 use RuntimeException;
+use PcapLookup\Decode\LinkDecoder;
+use PcapLookup\Decode\NetworkDecoder;
 
 require_once __DIR__ . '/Capture/PcapReader.php';
 require_once __DIR__ . '/Capture/PcapngReader.php';
+require_once __DIR__ . '/Decode/LinkDecoder.php';
+require_once __DIR__ . '/Decode/NetworkDecoder.php';
 
 /** Basic IPv4/IPv6, TCP/UDP, ICMP, and ARP traffic statistics. */
 final class Analyzer {
     public function analyze(string $file): array {
-        $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'start_ns'=>null,'end_ns'=>null,'warnings'=>[]];
+        $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'start_ns'=>null,'end_ns'=>null,'warnings'=>[],'decode_statuses'=>[],'fragmented_packets'=>0,'vlan_packets'=>0];
         if (str_contains($file, '://') || !is_file($file)) throw new RuntimeException('Local file required.');
         $magic = @file_get_contents($file, false, null, 0, 4);
         $reader = $magic === "\x0a\x0d\x0d\x0a" ? new PcapngReader() : new PcapReader();
@@ -25,7 +29,11 @@ final class Analyzer {
             }
             $d=self::decode($p['raw'],$p['link']);$proto=$d['protocol'];
             $out['protocols'][$proto]=($out['protocols'][$proto]??0)+1;
-            if (!isset($d['src'],$d['dst'])) return;
+            $status=$d['decode_status'];
+            $out['decode_statuses'][$status]=($out['decode_statuses'][$status]??0)+1;
+            if ($d['fragmented']??false) ++$out['fragmented_packets'];
+            if (!empty($d['vlan_tags'])) ++$out['vlan_packets'];
+            if (!isset($d['src'],$d['dst']) || $status === 'malformed') return;
             foreach (['sources'=>$d['src'],'destinations'=>$d['dst']] as $bucket=>$ip) {
                 if (!isset($out[$bucket][$ip]) && count($out[$bucket]) >= 10000) throw new RuntimeException('Endpoint group limit exceeded.');
                 $out[$bucket][$ip]=($out[$bucket][$ip]??0)+1;
@@ -41,49 +49,15 @@ final class Analyzer {
         });
         $out['metadata']=$meta;
         $links = $meta['link_types'] ?? [$meta['link_type']];
-        if (array_diff($links, [1,101])) $out['warnings'][]='Some link types cannot yet be decoded; totals include their frames.';
+        if (array_diff($links, LinkDecoder::SUPPORTED)) $out['warnings'][]='Some link types cannot yet be decoded; totals include their frames.';
         if (($meta['untimed_packets'] ?? 0) > 0) $out['warnings'][]='Simple Packet Blocks have no timestamp and are excluded from time bounds.';
         if (($meta['subnanosecond_packets'] ?? 0) > 0) $out['warnings'][]='Subnanosecond timestamps are rounded down to whole nanoseconds.';
         if (($meta['skipped_blocks'] ?? 0) > 0) $out['warnings'][]='Some non-supported PCAPNG block types were skipped.';
-        foreach (['protocols','sources','destinations','ports'] as $k) arsort($out[$k]);
+        foreach (['protocols','sources','destinations','ports','decode_statuses'] as $k) arsort($out[$k]);
         uasort($out['conversations'],static fn($a,$b)=>$b['packets']<=>$a['packets']);
         return $out;
     }
     public static function decode(string $b,int $link): array {
-        $n=strlen($b);$offset=0;
-        if ($link===1) {
-            if ($n<14) return ['protocol'=>'TRUNCATED'];
-            $type=unpack('n',substr($b,12,2))[1];$offset=14;
-            for($i=0;$i<2 && in_array($type,[0x8100,0x88a8],true);$i++){
-                if($n<$offset+4)return ['protocol'=>'TRUNCATED'];
-                $type=unpack('n',substr($b,$offset+2,2))[1];$offset+=4;
-            }
-            if($type===0x0806)return ['protocol'=>'ARP'];
-        } elseif($link===101) {
-            if(!$n)return ['protocol'=>'TRUNCATED'];
-            $type=match(ord($b[0])>>4){4=>0x0800,6=>0x86dd,default=>0};
-        } else return ['protocol'=>'UNSUPPORTED-LINK'];
-        if($type===0x0800){
-            if($n<$offset+20 || (ord($b[$offset])>>4)!==4)return ['protocol'=>'TRUNCATED'];
-            $ihl=(ord($b[$offset])&15)*4;
-            if($ihl<20||$n<$offset+$ihl)return ['protocol'=>'TRUNCATED'];
-            $total=unpack('n',substr($b,$offset+2,2))[1];
-            if($total<$ihl)return ['protocol'=>'MALFORMED'];
-            $end=min($n,$offset+$total);
-            $proto=ord($b[$offset+9]);$src=inet_ntop(substr($b,$offset+12,4));$dst=inet_ntop(substr($b,$offset+16,4));
-            $fragment=unpack('n',substr($b,$offset+6,2))[1]&0x1fff;$offset+=$ihl;
-        } elseif($type===0x86dd){
-            if($n<$offset+40 || (ord($b[$offset])>>4)!==6)return ['protocol'=>'TRUNCATED'];
-            $length=unpack('n',substr($b,$offset+4,2))[1];$proto=ord($b[$offset+6]);
-            $src=inet_ntop(substr($b,$offset+8,16));$dst=inet_ntop(substr($b,$offset+24,16));
-            $offset+=40;$end=min($n,$offset+$length);$fragment=0;
-            if(in_array($proto,[0,43,44,50,51,60],true))return ['protocol'=>'IPv6-EXT','src'=>$src,'dst'=>$dst];
-        } else return ['protocol'=>'OTHER-L2'];
-        $name=match($proto){6=>'TCP',17=>'UDP',1=>'ICMP',58=>'ICMPv6',default=>'IP-'.$proto};
-        $d=['protocol'=>$name,'src'=>$src,'dst'=>$dst];
-        if(!$fragment && in_array($proto,[6,17],true) && $end>=$offset+4){
-            $d['sport']=unpack('n',substr($b,$offset,2))[1];$d['dport']=unpack('n',substr($b,$offset+2,2))[1];
-        }
-        return $d;
+        return NetworkDecoder::decode($b, LinkDecoder::decode($b, $link));
     }
 }
