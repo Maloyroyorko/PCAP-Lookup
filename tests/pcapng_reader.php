@@ -54,7 +54,7 @@ function ngReject(string $bytes, string $reason, int $visits = 0): void {
     });
 }
 
-$ip = hex2bin('450000280000000040060000c0000201c6336402') . pack('nn', 12345, 443) . str_repeat("\0",16);
+$ip = hex2bin('450000280000000040060000c0000201c6336402') . pack('nnNNnnnn',12345,443,0,0,0x5010,8192,0,0);
 $ether = hex2bin('00112233445566778899aabb0800') . $ip;
 foreach (['V','N'] as $order) {
     $other = $order === 'V' ? 'N' : 'V';
