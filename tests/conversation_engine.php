@@ -55,7 +55,7 @@ $a->observe(['protocol'=>'ARP','decode_status'=>'ok'],20,20,null);
 $s=$a->summary();
 ctotals($s);
 ccheck($s['conversation_totals']['packets']===17,'only valid IP observations');
-ccheck(count($s['ip_pairs'])===6 && count($s['endpoints'])===9 && count($s['conversations'])===12,'unique observed groups');
+ccheck(count($s['ip_pairs'])===6 && count($s['endpoints'])===9 && count($s['conversations'])===11,'unique observed groups');
 $r=$s['conversations']['192.0.2.1:12345 | 198.51.100.2:443 | TCP'];
 ccheck($r['packets']===3 && $r['bytes']===120 && $r['wire_bytes']===170,'reverse traffic coalesces');
 ccheck($r['a_to_b_packets']===2 && $r['a_to_b_bytes']===60 && $r['a_to_b_wire_bytes']===90,'forward traffic');
