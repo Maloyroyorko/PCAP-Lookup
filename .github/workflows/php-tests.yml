@@ -21,5 +21,7 @@ jobs:
         run: php tests/pcap_reader.php
       - name: M03 PCAPNG regression checks
         run: php tests/pcapng_reader.php
-      - name: M01/M03 local HTTP integration checks
+      - name: M04 link and network regression checks
+        run: php tests/link_network_decoder.php
+      - name: M01/M03/M04 local HTTP integration checks
         run: python3 tests/http_upload.py
