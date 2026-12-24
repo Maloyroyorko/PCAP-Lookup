@@ -45,13 +45,14 @@
 
 **Deliverables:** SHB, IDB, EPB, SPB, interface-specific link types and time resolution.
 
-**Acceptance:** Mixed interface and byte-order captures parse correctly.
+**Acceptance:** Synthetic mixed interface and byte-order captures parse correctly; 154 regression assertions passed per PHP version.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51621383640))
+- [ ] PR review (draft #16)
 
 ## M04 - Link and network decoders
 
