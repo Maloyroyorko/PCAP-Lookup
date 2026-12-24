@@ -131,7 +131,7 @@ function renderRows(array $rows): void
         <?php endforeach; ?>
         <p class="meta">VLAN-tagged packets: <?= number_format($data['vlan_packets']) ?> · Fragmented packets: <?= number_format($data['fragmented_packets']) ?> (no reassembly or port attribution)</p>
         <div class="grid">
-            <?php foreach (['protocols' => 'Protocol categories', 'decode_statuses' => 'Header decoding status', 'sources' => 'Source IP addresses', 'destinations' => 'Destination IP addresses', 'ports' => 'Destination ports'] as $key => $title): ?>
+            <?php foreach (['protocols' => 'Protocol categories', 'decode_statuses' => 'Header decoding status (link/network)', 'transport_statuses' => 'Transport decoding status', 'tcp_flags' => 'Observed TCP flags', 'icmp_types' => 'ICMP type/code counts', 'sources' => 'Source IP addresses', 'destinations' => 'Destination IP addresses', 'ports' => 'Destination ports'] as $key => $title): ?>
                 <section class="panel">
                     <h2><?= escape($title) ?></h2>
                     <p class="meta">Showing up to 100 groups, ranked by packet count.</p>
@@ -140,6 +140,16 @@ function renderRows(array $rows): void
                 </section>
             <?php endforeach; ?>
         </div>
+        <section class="panel">
+            <h2>Observed transport statistics</h2>
+            <p>Only complete, structurally valid transport headers contribute byte counts. Body bytes are lengths after parsed headers, not extracted content. Flag counts overlap.</p>
+            <div class="scroll"><table><thead><tr><th>Protocol</th><th>Header attempts</th><th>Valid headers</th><th>Declared bytes</th><th>Captured bytes</th><th>Declared body bytes</th><th>Captured body bytes</th></tr></thead><tbody>
+                <?php if (!$data['transport_stats']): ?><tr><td colspan="7">No transport headers attempted.</td></tr><?php endif; ?>
+                <?php foreach ($data['transport_stats'] as $protocol=>$stats): ?>
+                    <tr><td><?= escape($protocol) ?></td><?php foreach (['observed','valid_headers','declared_bytes','captured_bytes','declared_body_bytes','captured_body_bytes'] as $field): ?><td><?= number_format($stats[$field]) ?></td><?php endforeach; ?></tr>
+                <?php endforeach; ?>
+            </tbody></table></div>
+        </section>
         <section class="panel">
             <h2>IP conversations</h2>
             <p>Bidirectional endpoint groups, not individual sessions. Showing up to 200 groups. Directional statistics are planned for M06.</p>
