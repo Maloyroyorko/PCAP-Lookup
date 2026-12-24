@@ -30,6 +30,15 @@ def ng_fixture():
     epb = block(6, struct.pack("<IIIII", 0, 0, 1234567, len(frame), len(frame)) + frame + b"\0" * (-len(frame) % 4))
     return shb + idb + epb
 
+def m04_fixture():
+    ip = fixture()[54:]
+    cooked = struct.pack("!HHIHBB8s", 0x8100, 0, 7, 1, 0, 6, b"\0"*8)
+    vlan = cooked + struct.pack("!HH", 7, 0x0800) + ip
+    frag_ip = bytes.fromhex("4500001c002a200040110000c0000201c6336402") + struct.pack("!HHHH", 12345, 53, 8, 0)
+    fragment = struct.pack("!HHIHBB8s", 0x0800, 0, 7, 1, 0, 6, b"\0"*8) + frag_ip
+    global_header = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 276)
+    return global_header + b"".join(struct.pack("<IIII", 1, 0, len(frame), len(frame)) + frame for frame in [vlan, fragment])
+
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
@@ -112,6 +121,10 @@ def run():
                 check("1970-01-01 00:00:01.234567000 UTC" in page, "Exact PCAPNG timestamp not shown")
                 upload(422, "truncated PCAPNG", ng_fixture()[:-1], filename="synthetic.pcapng")
                 upload(422, "wrong PCAPNG trailer", ng_fixture()[:-4] + b"\0"*4, filename="synthetic.pcapng")
+                page = upload(200, "SLL2 VLAN and fragment PCAP", m04_fixture(), marker="Header decoding status")
+                check("VLAN-tagged packets: 1" in page and "Fragmented packets: 1" in page, "M04 counters absent")
+                check("192.0.2.1" in page and "198.51.100.2" in page and "TCP" in page and "UDP" in page, "M04 endpoints absent")
+                check("<td>443</td>" in page and "<td>53</td>" not in page, "Fragment port attribution")
                 upload(403, "missing CSRF", fixture(), fields=[])
                 upload(403, "wrong CSRF", fixture(), fields=[("csrf", "invalid")])
                 upload(403, "non-scalar CSRF", fixture(), fields=[("csrf[]", csrf)])
