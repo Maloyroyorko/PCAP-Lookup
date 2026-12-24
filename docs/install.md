@@ -21,13 +21,14 @@ Windows/XAMPP: configure Apache to serve only the public/ directory. Keep PHP's 
     php tests/pcapng_reader.php
     php tests/link_network_decoder.php
     php tests/transport_decoder.php
+    php tests/conversation_engine.php
     python3 tests/http_upload.py
 
 The HTTP suite launches PHP on loopback, creates only synthetic captures, checks upload errors/statuses, verifies headers and confirms temporary files are removed.
 
 ## Limits and privacy
 
-- 16 MiB file, 200,000 packets, 256 KiB individual packet record, 10,000 groups each for source IPs, destination IPs, ports and conversations. Files exceeding analysis limits return a clear rejection rather than partial totals.
+- 16 MiB file, 200,000 packets, 256 KiB individual packet record, 10,000 distinct IP endpoints combined, 10,000 IP pairs, 10,000 endpoint groups and 10,000 destination port groups. Files exceeding analysis limits return a clear rejection rather than partial totals.
 - The PHP upload path is used for analysis and not moved or stored; temporary files are removed after processing. PHP also removes uploads at request end. Session storage contains only the CSRF token, not capture data. Browser theme preference is the only persistent client setting.
 - Classic PCAP 2.4 and PCAPNG 1.0. Ethernet/VLAN, Linux cooked v1/v2, NULL/LOOP, raw IPv4/IPv6, ARP and bounded IP header decoding; bounded transport-header decoding and observed statistics. Unsupported or truncated frames may count without decoded fields; richer protocol support is planned.
 - Captures and exports can contain sensitive metadata. Local deployment is intended; the application's offline logic does not make remote hosting equivalent to local processing.
@@ -66,3 +67,13 @@ The HTTP suite launches PHP on loopback, creates only synthetic captures, checks
 - TCP/UDP ports and flag/type counts only originate from structurally valid complete headers. A valid header with an incompletely captured body is tagged truncated_body; malformed or truncated_header records do not yield transport fields. Non-atomic fragments remain excluded from transport attribution. Transport status is tracked separately from link/network status; every packet has a transport summary status (including not_applicable or fragmented).
 - Per-protocol summary includes attempted and valid headers, declared and captured transport bytes and bytes after the parsed header. These are observed lengths rather than unique application payload bytes. TCP flag counts overlap, ICMP type/code groups capped at 10,000. Checksum verification is not implemented; capture offload effects and malformed checksums cannot be distinguished.
 - Synthetic tests exercise TCP offsets, options, flags and truncation; UDP lengths; ICMP/ICMPv6 echo/common error and unknown types; fragment exclusion, IPv6 extension offsets and aggregate reconciliation. Existing synthetic TCP header fixtures were corrected to have a valid data offset. HTTP tests verify summary fields and reject attribution of a malformed TCP port.
+
+## IP conversation engine (M06)
+
+- Aggregates validated observed IP headers into unique IP endpoints, canonical unordered IP pairs (all protocols), and endpoint groups by protocol plus observed ports where both TCP/UDP ports are validated. Port 0 is a real observed port, not an absent-port sentinel. Unvalidated/missing ports and non-atomic fragments are IP-only; no inferred transport ports or reconstructed flows.
+- Numeric packed address order defines A/B; equal IPs use numeric port ordering within port-aware groups. IPv6 socket labels use brackets, and equivalent IPv6 spellings normalize to one address; IPv4-mapped IPv6 stays separate from IPv4. A/B does not indicate initiator, client, server or attacker.
+- Per group, observed A-to-B, B-to-A and same-endpoint packet/captured-byte/recorded-wire-byte totals reconcile with the group total. Self IP pairs use the same-endpoint bucket even if an individual port-aware group has distinct ports. Endpoint sent/received directions include self packets in both, and distinct peer counts exclude self. First/last timestamps are exact signed integer nanoseconds of timed records only; untimed records contribute volume but not time bounds.
+- Across the entire capture, IP pairs and endpoint groups each reconcile to grouped totals, with separate unassigned packet/captured/wire totals for packets without usable IP endpoints (including ARP and malformed network headers). Captured bytes and recorded original wire bytes are record lengths, not application payload or necessarily unique on-network traffic.
+- Aggregates across capture sections and interfaces; duplicate observations, retransmissions, NAT, reuse of an endpoint tuple, and distinct sessions are not deduplicated or inferred. Source/destination counts include observed valid IP headers even when transport is unknown or malformed.
+- Maps are bounded at 10,000 total distinct IP endpoints, 10,000 IP pairs and 10,000 endpoint groups; limit breaches reject analysis rather than return misleading partial totals. Display lists up to 200 endpoint/pair/group rows each (capture totals include every accepted group). No persistent capture storage or external enrichment.
+- Synthetic fixtures verify both directions, IPv6 label collision avoidance, address normalization, distinct protocol and absent-port grouping, self traffic, untimed and out-of-order timestamps, limits and reconciliation across classic PCAP and mixed-interface/endian PCAPNG. Local HTTP checks direction counts and exact observed times.
