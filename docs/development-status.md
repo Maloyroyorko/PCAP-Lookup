@@ -10,7 +10,7 @@
 | M01 — Secure upload/UI | Implemented; automated acceptance passed; PR review pending | UploadController, monochrome theme, bounded aggregation, local HTTP suite; see CI evidence below. |
 | M02 — Classic PCAP parser | Implemented; automated acceptance passed; PR review pending | Dedicated reader and 131 regression assertions per PHP version; see CI evidence below. |
 | M03 — PCAPNG | Implemented; automated acceptance passed; PR review pending | SHB/IDB/EPB/SPB, mixed sections/interfaces; 154 assertions per PHP version; see CI below. |
-| M04 — Link and network decoding | Partial | Ethernet/raw-IP, IPv4/IPv6, ARP support in alpha, more link types and fragments pending |
+| M04 — Link and network decoding | Implemented; automated acceptance passed; PR review pending | Eight link types, bounded IPv4/IPv6, ARP, VLAN and fragments; 494 assertions per PHP version. |
 | M05 — Transport decoding | Partial | TCP/UDP/ICMP recognition and ports, extended metadata pending |
 | M06 — IP conversations | Partial | Host counts and aggregated bidirectional pairs; direction-by-direction metrics pending |
 | M07–M14 | Not started | See roadmap |
@@ -45,6 +45,16 @@
 - Only synthetic fixtures and CI were used; independent Wireshark/Tshark and diverse real-world corpus remain outstanding. Timestamps outside signed nanosecond bounds are rejected; subnanosecond values are rounded down and counted.
 - Implementation and automated acceptance passed. Keep issue #4 open and PR #16 draft until human review. M04 and later unchanged.
 
+## M04 verification
+
+- Tested implementation commit: `bc5d1b8da5ba95f7259be86ded056883da2f9c79`.
+- [Push CI 51624794122](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51624794122) and [PR CI 51624797945](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51624797945): **success**. PHP 8.2/8.3/8.4 passed lint, original smoke tests, 131 M02, 154 M03 and 494 M04 regression assertions per version, plus M01/M03/M04 HTTP integration checks.
+- Dedicated LinkDecoder and NetworkDecoder support Ethernet, up to eight VLAN tags, SLL/SLL2, NULL/LOOP, raw IP/explicit IPv4/IPv6 link types, ARP, IPv4 options and bounded IPv6 extension traversal. Malformed/unsupported/truncated/limit statuses and VLAN/fragment counts reconcile with the capture summary.
+- No reassembly or non-atomic fragment ports; ARP addresses are not treated as IP conversation endpoints. Synthetic tests verify mixed header cases, length bounds and status totals; local HTTP fixture verifies SLL2, VLAN, fragment and destination-port display.
+- Earlier M04 CI passed 492 assertions; a stricter IPv4 fragment-end range check and IPv6 observed header length regression raised the final count to 494 and both workflows passed again.
+- No independent real-world corpus, reference-tool comparison, full transport validation or production deployment assessment. Unsupported extensions, jumbograms, LLC/SNAP and checksum verification remain limitations; M05 transport work remains partial.
+- Automated acceptance passed. Issue #5 stays open and PR #16 remains draft for human review.
+
 ## Earlier alpha verification
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
@@ -62,3 +72,5 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 - [M02 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/3)
 
 - [M03 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/4)
+
+- [M04 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/5)
