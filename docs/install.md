@@ -19,6 +19,7 @@ Windows/XAMPP: configure Apache to serve only the public/ directory. Keep PHP's 
     php tests/smoke.php
     php tests/pcap_reader.php
     php tests/pcapng_reader.php
+    php tests/link_network_decoder.php
     python3 tests/http_upload.py
 
 The HTTP suite launches PHP on loopback, creates only synthetic captures, checks upload errors/statuses, verifies headers and confirms temporary files are removed.
@@ -27,7 +28,7 @@ The HTTP suite launches PHP on loopback, creates only synthetic captures, checks
 
 - 16 MiB file, 200,000 packets, 256 KiB individual packet record, 10,000 groups each for source IPs, destination IPs, ports and conversations. Files exceeding analysis limits return a clear rejection rather than partial totals.
 - The PHP upload path is used for analysis and not moved or stored; temporary files are removed after processing. PHP also removes uploads at request end. Session storage contains only the CSRF token, not capture data. Browser theme preference is the only persistent client setting.
-- Classic PCAP 2.4 and PCAPNG 1.0. Ethernet and raw IP, basic IPv4/IPv6 and transport identification/ports. Unsupported or truncated frames may count without decoded fields; richer protocol support is planned.
+- Classic PCAP 2.4 and PCAPNG 1.0. Ethernet/VLAN, Linux cooked v1/v2, NULL/LOOP, raw IPv4/IPv6, ARP and bounded IP header decoding; basic transport identification/ports. Unsupported or truncated frames may count without decoded fields; richer protocol support is planned.
 - Captures and exports can contain sensitive metadata. Local deployment is intended; the application's offline logic does not make remote hosting equivalent to local processing.
 
 ## Classic PCAP reader (M02)
@@ -43,5 +44,15 @@ The HTTP suite launches PHP on loopback, creates only synthetic captures, checks
 - Supports version 1.0 Section Header, Interface Description, Enhanced Packet and Simple Packet Blocks. Byte order and interface IDs reset at section boundaries; the dashboard lists all section/interface pairs and link types.
 - Enhanced records retain the unsigned timestamp high/low words, resolution base/exponent and signed seconds offset. The default is decimal microseconds. Both decimal and binary resolutions (exponents 0–127) are normalized by integer arithmetic to whole nanoseconds, rounded down if needed. Such rounding is counted. Timestamps and offsets outside the supported signed 64-bit nanosecond range are rejected; an unshifted timestamp must also fit that range. Simple Packet Blocks have no timestamp and do not affect time bounds.
 - Snapshot length zero means unlimited at the interface level; application caps still apply. In addition to M02 limits: 1 MiB per block, 300,000 blocks, 1,024 interfaces and 1,024 sections per capture. Declared finite section lengths, mirrored block lengths, alignment, packet data, option bounds and interface references are checked.
-- Unknown/non-interpreted blocks are counted and skipped, not decoded (including decryption secrets blocks). Obsolete Packet Blocks are rejected rather than silently losing traffic. No payload extraction, live capture or decryption is performed. Only Ethernet/raw IP are currently decoded; other link types contribute to totals without decoded IP fields.
+- Unknown/non-interpreted blocks are counted and skipped, not decoded (including decryption secrets blocks). Obsolete Packet Blocks are rejected rather than silently losing traffic. No payload extraction, live capture or decryption is performed. See M04 below for supported link types; unsupported link types contribute to totals without decoded IP fields.
 - Synthetic tests include both section endiannesses, mixed interfaces, exact and subnanosecond timestamps, timestamp-free records, malformed lengths and options, and valid/rejected uploads. No independent real-world or reference-tool comparison is claimed.
+
+## Link and network decoders (M04)
+
+- Supported file link types: NULL (0), Ethernet (1), RAW (101), LOOP (108), SLL (113), IPv4 (228), IPv6 (229), SLL2 (276). NULL accepts recognized family values in either byte order; LOOP uses network byte order. Non-IP/ARP EtherTypes and unsupported link types remain in totals. Ethernet 802.3 LLC/SNAP is not decoded.
+- Ethernet source/destination MACs, cooked packet/hardware type, SLL2 interface index and up to eight VLAN tags (802.1Q, 802.1ad, 0x9100) are normalized. VLAN ID, priority and drop-eligible bit are retained.
+- ARP validates variable address lengths and returns Ethernet/IPv4 sender/target addresses and operation. These are not counted as IP conversation endpoints.
+- IPv4 validates version, IHL, declared length and fragment fields. IPv6 validates its fixed header, payload bounds and walks at most 16 Hop-by-Hop, Routing, Destination Options, Fragment and AH headers. ESP is opaque; jumbograms and other unsupported extensions are not traversed. Padding outside IP-declared length is not decoded.
+- No fragment reassembly: both first and later non-atomic fragments suppress transport port attribution. IPv4 retains its indicated IP protocol; IPv6 non-atomic fragments use the IPv6-FRAGMENT category. IPv6 atomic fragments can continue decoding. Incomplete or malformed headers are distinguished from unsupported and limit cases. No checksum validation or complete transport header validation (M05).
+- Header decoding status counts reconcile with packet totals. VLAN/fragment counters count observed headers; malformed IP packets do not contribute to source/destination groups. For a captured valid IP header with a truncated body, observed addresses and available port fields can still be counted within declared/captured length. No fabricated port values or reconstructed payloads.
+- Synthetic tests exercise each file link type, stacked VLAN, truncation, ARP, IPv4 options, IPv6 extensions, fragment handling, bounds and aggregate reconciliation; HTTP fixtures verify VLAN and fragment summary display.
