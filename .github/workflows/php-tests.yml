@@ -19,5 +19,7 @@ jobs:
         run: php tests/smoke.php
       - name: M02 classic PCAP regression checks
         run: php tests/pcap_reader.php
-      - name: M01 local HTTP integration checks
+      - name: M03 PCAPNG regression checks
+        run: php tests/pcapng_reader.php
+      - name: M01/M03 local HTTP integration checks
         run: python3 tests/http_upload.py
