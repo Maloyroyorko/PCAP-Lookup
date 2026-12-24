@@ -56,15 +56,16 @@
 
 ## M04 - Link and network decoders
 
-**Deliverables:** Ethernet/VLAN, SLL/SLL2, raw IP, ARP, IPv4/IPv6 and fragment handling.
+**Deliverables:** Ethernet/VLAN, SLL/SLL2, NULL/LOOP, raw IP, ARP, IPv4/IPv6 and fragment handling.
 
-**Acceptance:** Correct address extraction and safe handling of invalid frames.
+**Acceptance:** Correct address extraction and safe handling of invalid frames; 494 synthetic regression assertions passed per PHP version.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51624794122))
+- [ ] PR review (draft #16)
 
 ## M05 - Transport decoders
 
