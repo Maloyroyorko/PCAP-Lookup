@@ -3,51 +3,22 @@ declare(strict_types=1);
 namespace PcapLookup;
 use RuntimeException;
 
-/** Bounded reader of classic libpcap files; PCAPNG belongs to milestone M03. */
-final class PcapReader {
-    public function read(string $path, callable $visit): array {
-        $fp = fopen($path, 'rb');
-        if (!$fp) throw new RuntimeException('Cannot read capture.');
-        try {
-            $global = fread($fp, 24);
-            if (strlen($global) !== 24) throw new RuntimeException('PCAP global header truncated.');
-            [$endian,$nano] = match (bin2hex(substr($global,0,4))) {
-                'd4c3b2a1'=>['V',false], 'a1b2c3d4'=>['N',false],
-                '4d3cb2a1'=>['V',true], 'a1b23c4d'=>['N',true],
-                default=>throw new RuntimeException('Unsupported capture signature; classic PCAP required.')
-            };
-            $u32 = static fn(string $s): int => unpack($endian,$s)[1];
-            $u16 = static fn(string $s): int => unpack($endian === 'V' ? 'v' : 'n',$s)[1];
-            if ($u16(substr($global,4,2)) !== 2 || $u16(substr($global,6,2)) !== 4) throw new RuntimeException('Unsupported PCAP version.');
-            $snap = $u32(substr($global,16,4)); $link = $u32(substr($global,20,4)) & 65535;
-            if ($snap < 1 || $snap > 16777216) throw new RuntimeException('Invalid snapshot length.');
-            $count=0;
-            while (true) {
-                $h=fread($fp,16);
-                if ($h === '') break;
-                if (strlen($h)!==16) throw new RuntimeException('Truncated packet header.');
-                $sec=$u32(substr($h,0,4)); $sub=$u32(substr($h,4,4));
-                $cap=$u32(substr($h,8,4)); $wire=$u32(substr($h,12,4));
-                $unit=$nano?1000000000:1000000;
-                if ($sub >= $unit || $cap > $wire || $cap > $snap || $cap > 262144) throw new RuntimeException('Invalid packet metadata or length.');
-                $data=$cap ? fread($fp,$cap) : '';
-                if (strlen($data)!==$cap) throw new RuntimeException('Packet data truncated.');
-                if (++$count > 200000) throw new RuntimeException('Packet limit reached.');
-                $visit(['time'=>$sec+$sub/$unit,'captured'=>$cap,'wire'=>$wire,'link'=>$link,'raw'=>$data]);
-            }
-            return ['packets'=>$count,'link_type'=>$link,'resolution'=>$nano?'nanoseconds':'microseconds'];
-        } finally { fclose($fp); }
-    }
-}
+require_once __DIR__ . '/Capture/PcapReader.php';
 
 /** Basic IPv4/IPv6, TCP/UDP, ICMP, and ARP traffic statistics. */
 final class Analyzer {
     public function analyze(string $file): array {
-        $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'warnings'=>[]];
+        $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'start_ns'=>null,'end_ns'=>null,'warnings'=>[]];
         $meta=(new PcapReader())->read($file, function(array $p) use (&$out): void {
             $out['packets']++; $out['bytes']+=$p['captured'];$out['wire_bytes']+=$p['wire'];
-            $out['start']=$out['start']===null?$p['time']:min($out['start'],$p['time']);
-            $out['end']=$out['end']===null?$p['time']:max($out['end'],$p['time']);
+            if ($out['start_ns'] === null || $p['timestamp_ns'] < $out['start_ns']) {
+                $out['start_ns'] = $p['timestamp_ns'];
+                $out['start'] = $p['time'];
+            }
+            if ($out['end_ns'] === null || $p['timestamp_ns'] > $out['end_ns']) {
+                $out['end_ns'] = $p['timestamp_ns'];
+                $out['end'] = $p['time'];
+            }
             $d=self::decode($p['raw'],$p['link']);$proto=$d['protocol'];
             $out['protocols'][$proto]=($out['protocols'][$proto]??0)+1;
             if (!isset($d['src'],$d['dst'])) return;
