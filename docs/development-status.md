@@ -9,7 +9,7 @@
 | M00 — Foundation | In progress | README, architecture, roadmap, security model, contribution guide and .gitignore committed on main; license choice and full conventions/CI baseline pending |
 | M01 — Secure upload/UI | Implemented; automated acceptance passed; PR review pending | UploadController, monochrome theme, bounded aggregation, local HTTP suite; see CI evidence below. |
 | M02 — Classic PCAP parser | Implemented; automated acceptance passed; PR review pending | Dedicated reader and 131 regression assertions per PHP version; see CI evidence below. |
-| M03 — PCAPNG | Not started | Planned milestone |
+| M03 — PCAPNG | Implemented; automated acceptance passed; PR review pending | SHB/IDB/EPB/SPB, mixed sections/interfaces; 154 assertions per PHP version; see CI below. |
 | M04 — Link and network decoding | Partial | Ethernet/raw-IP, IPv4/IPv6, ARP support in alpha, more link types and fragments pending |
 | M05 — Transport decoding | Partial | TCP/UDP/ICMP recognition and ports, extended metadata pending |
 | M06 — IP conversations | Partial | Host counts and aggregated bidirectional pairs; direction-by-direction metrics pending |
@@ -35,6 +35,16 @@
 - No PHP runtime is available in the editing workspace; PHP verification is from Actions. No independent Wireshark/Tshark comparison or real-world corpus was performed. Legacy dashboard floating-point display fields may round nanoseconds; exact fields are retained internally.
 - Implementation and automated acceptance passed; issue #3 remains open for reviewer acceptance of draft PR #16. M03 and later statuses unchanged.
 
+## M03 verification
+
+- Tested implementation commit: `bbc6b68c27e68f5d95c82bec11a4ed92a17437a2`.
+- [Push CI 51621383640](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51621383640) and [PR CI 51621388493](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51621388493): **success**. PHP 8.2, 8.3, 8.4 each passed PHP lint, original smoke tests, 131 M02 assertions, 154 M03 assertions, and local M01/M03 HTTP integration checks.
+- PCAPNG 1.0 SHB/IDB/EPB/SPB reader with section-local endian mode and interface IDs, decimal/binary timestamp resolutions, signed offset, unsigned raw ticks, integer-nanosecond normalization, and explicit untimed SPBs. Captured/wire totals preserved, unsupported link types tracked, unknown blocks counted, obsolete Packet Blocks rejected.
+- Synthetic regressions cover mixed sections/interfaces, high timestamp words, rounding, absent times, packet padding, bounds, section length, mirrored block lengths, malformed options, unknown interface and interface count limit. Valid, truncated and invalid-trailer PCAPNG uploads tested; classic PCAP acceptance retained.
+- Dashboard exposes format, interfaces and exact nanosecond timestamp display. Upload size, CSRF and temporary cleanup controls maintained. No live capture or decryption.
+- Only synthetic fixtures and CI were used; independent Wireshark/Tshark and diverse real-world corpus remain outstanding. Timestamps outside signed nanosecond bounds are rejected; subnanosecond values are rounded down and counted.
+- Implementation and automated acceptance passed. Keep issue #4 open and PR #16 draft until human review. M04 and later unchanged.
+
 ## Earlier alpha verification
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
@@ -43,10 +53,12 @@ GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed w
 
 ## Reproducible local use
 
-Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S 127.0.0.1:8080 -t public` from repository root and open http://127.0.0.1:8080, then upload a classic PCAP of up to 16 MiB.
+Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S 127.0.0.1:8080 -t public` from repository root and open http://127.0.0.1:8080, then upload a classic PCAP or PCAPNG of up to 16 MiB.
 
 ## Review
 
 - [Draft PR #16](https://github.com/Maloyroyorko/PCAP-Lookup/pull/16)
 - [M01 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/2)
 - [M02 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/3)
+
+- [M03 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/4)
