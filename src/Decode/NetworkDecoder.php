@@ -37,7 +37,7 @@ final class NetworkDecoder
         $payloadLength = $total - $ihl;
         if (($flags & 0x8000) !== 0 || ($fragmented && ($flags & 0x4000) !== 0)
             || ($fragmented && $payloadLength === 0) || ($more && $payloadLength % 8 !== 0)
-            || $fragmentOffset + $payloadLength > 65535) {
+            || $fragmentOffset + $payloadLength > 65535 - 20) {
             return self::failure('MALFORMED', 'malformed');
         }
         $proto = ord($b[$o+9]);
@@ -106,6 +106,7 @@ final class NetworkDecoder
                         || ($pos - ($o+40)) + $fragmentOffset + $remaining > 65535) {
                         return array_replace($result,self::failure('MALFORMED','malformed'));
                     }
+                    $result['ip_header_length'] = $pos + 8 - $o;
                     // Neither first nor later fragments contribute transport ports; no reassembly.
                     return $result + ['protocol'=>'IPv6-FRAGMENT','fragment_next_header'=>$following];
                 }
