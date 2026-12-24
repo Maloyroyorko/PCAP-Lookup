@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | M00 — Foundation | In progress | README, architecture, roadmap, security model, contribution guide and .gitignore committed on main; license choice and full conventions/CI baseline pending |
 | M01 — Secure upload/UI | Implemented; automated acceptance passed; PR review pending | UploadController, monochrome theme, bounded aggregation, local HTTP suite; see CI evidence below. |
-| M02 — Classic PCAP parser | In progress | Streaming reader, byte-order and timestamps coded; basic synthetic fixtures passed in CI; malformed-file regression still needed |
+| M02 — Classic PCAP parser | Implemented; automated acceptance passed; PR review pending | Dedicated reader and 131 regression assertions per PHP version; see CI evidence below. |
 | M03 — PCAPNG | Not started | Planned milestone |
 | M04 — Link and network decoding | Partial | Ethernet/raw-IP, IPv4/IPv6, ARP support in alpha, more link types and fragments pending |
 | M05 — Transport decoding | Partial | TCP/UDP/ICMP recognition and ports, extended metadata pending |
@@ -24,6 +24,16 @@
 - First integration run 51545978358 failed on PHP 8.4's unknown-route response; explicit 404 handling fixed it. No test was removed or weakened.
 - Python syntax and JS syntax were checked locally; PHP runtime verification ran in GitHub Actions. No manual browser rendering review or public deployment assessment was conducted.
 - M01 acceptance tests passed; issue remains open until draft PR #16 is reviewed. M02–M14 statuses unchanged.
+
+## M02 verification — 24 December 2026
+
+- Tested commit: `27da3e0ce4c4410d8416a272a137a18101a7623b`.
+- [Push run 51547057221](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51547057221) and [PR run 51547065401](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51547065401): both **success**. PHP 8.2, 8.3 and 8.4 all passed lint, original smoke tests, 131 M02 regression assertions per version, and the M01 HTTP integration suite.
+- Dedicated streaming classic-PCAP reader: all four byte-order/precision combinations, exact nanosecond integers, record offsets, captured and wire lengths, clean EOF and explicit malformed-record errors. The analyzer preserves exact start/end bounds.
+- Synthetic cases cover header-only and zero-length records, unsigned timestamp boundaries, out-of-order records, unknown link types, truncated metadata/data, invalid version/magic/fraction/length and packet/snapshot limits.
+- First CI run 51546950395 failed because the synthetic helper name collided with PHP's built-in header() function; renamed and retested without weakening assertions.
+- No PHP runtime is available in the editing workspace; PHP verification is from Actions. No independent Wireshark/Tshark comparison or real-world corpus was performed. Legacy dashboard floating-point display fields may round nanoseconds; exact fields are retained internally.
+- Implementation and automated acceptance passed; issue #3 remains open for reviewer acceptance of draft PR #16. M03 and later statuses unchanged.
 
 ## Earlier alpha verification
 
