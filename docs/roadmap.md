@@ -71,7 +71,7 @@
 
 **Deliverables:** TCP, UDP, ICMP/ICMPv6 ports, flags, sizes and metadata.
 
-**Acceptance:** Transport summaries reconcile with fixture packets.; 778 synthetic regression assertions passed per PHP version.
+**Acceptance:** Transport summaries reconcile with fixture packets; 778 synthetic regression assertions passed per PHP version.
 
 - [x] Functional implementation
 - [x] Unit/integration tests
@@ -84,13 +84,14 @@
 
 **Deliverables:** Canonical bidirectional flows, endpoints, peers, packet and byte directions.
 
-**Acceptance:** Correct IP pair and source/destination summaries.
+**Acceptance:** Correct IP pair and source/destination summaries, directional byte totals and exact timed bounds; 171 synthetic regression assertions passed per PHP version.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51627763652))
+- [ ] PR review (draft #16)
 
 ## M07 - Application metadata
 
