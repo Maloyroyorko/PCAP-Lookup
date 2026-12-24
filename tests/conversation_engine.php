@@ -153,4 +153,18 @@ cfile($ng,function(array $s):void{
     ccheck($r['first_ns']===1000 && $r['last_ns']===9000 && $r['untimed_packets']===1,'SPB omission from time bounds');
     ccheck($s['unassigned_ip_totals']===['packets'=>0,'bytes'=>0,'wire_bytes'=>0],'all IP packets accounted');
 });
+// Exercise all production group caps together without keeping packet contents.
+$stress = new ConversationAggregator();
+cobserve($stress,'192.0.2.1','192.0.2.1','UDP',28,28,0,100,100);
+for($i=0;$i<9999;++$i){
+    $peer='198.18.'.intdiv($i,256).'.'.($i%256);
+    cobserve($stress,'192.0.2.1',$peer,'UDP',28,32,$i,100,200);
+}
+$large=$stress->summary();
+ccheck(count($large['endpoints'])===10000 && count($large['ip_pairs'])===10000 && count($large['conversations'])===10000,'production group caps accepted exactly');
+ccheck($large['endpoints']['192.0.2.1']['peers']===9999 && $large['conversation_totals']===['packets'=>10000,'bytes'=>280000,'wire_bytes'=>319996],'cap totals');
+cthrows(fn()=>cobserve($stress,'192.0.2.1','198.19.0.1','UDP',28,28,1,100,200),'endpoint group limit');
+cthrows(fn()=>cobserve($stress,'192.0.2.1','198.18.0.0','TCP',40,40,1,100,200),'Conversation group limit');
+ccheck($stress->summary()['conversation_totals']['packets']===10000,'production cap rejection preserves totals');
+echo "M06 group-cap peak PHP allocation: ".memory_get_peak_usage(true)." bytes.\n";
 echo "M06 conversation regression: $checks assertions passed.\n";
