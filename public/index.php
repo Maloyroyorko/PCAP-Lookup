@@ -31,6 +31,16 @@ header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 
+// The PHP development server may fall back to index.php on unknown paths.
+// Reject these routes consistently rather than returning the dashboard.
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+if (!in_array($requestPath, ['/', '/index.php'], true)) {
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'Not found.';
+    exit;
+}
+
 $result = (new UploadController())->handle($_SERVER, $_POST, $_FILES, $csrf);
 http_response_code($result['status']);
 if ($result['status'] === 405) {
