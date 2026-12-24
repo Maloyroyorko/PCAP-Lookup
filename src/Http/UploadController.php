@@ -71,8 +71,8 @@ final class UploadController
             } finally {
                 fclose($handle);
             }
-            if (!in_array($magic, ['d4c3b2a1', 'a1b2c3d4', '4d3cb2a1', 'a1b23c4d'], true)) {
-                return $this->result(415, 'Only classic PCAP is supported in this alpha. PCAPNG is planned for M03.');
+            if (!in_array($magic, ['d4c3b2a1', 'a1b2c3d4', '4d3cb2a1', 'a1b23c4d', '0a0d0d0a'], true)) {
+                return $this->result(415, 'Only classic PCAP and PCAPNG captures are supported.');
             }
             $data = (new Analyzer())->analyze($path);
             return $this->result(200, '', $data);
