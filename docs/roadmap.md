@@ -1,0 +1,185 @@
+# PCAP Lookup - Engineering Milestones
+
+**Credit:** Maloy Roy Orko - Web Security Insights
+
+> All statuses **PLANNED**, not implemented. Link all PRs to the matching GitHub issue.
+
+## M00 - Repository foundation
+
+**Deliverables:** Repository conventions, license decision, CI, documentation and security policy.
+
+**Acceptance:** README, source layout and test workflow bootstrapped.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M01 - Secure upload & dashboard skeleton
+
+**Deliverables:** Raw PHP upload controller, safe capture storage, dark/light responsive UI, CSRF protection.
+
+**Acceptance:** Valid capture accepted, malformed and oversized uploads rejected.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M02 - Classic PCAP reader
+
+**Deliverables:** Streaming headers/records, both endian modes and micro/nanosecond timestamps.
+
+**Acceptance:** Packet totals, lengths and timestamps match reference fixtures.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M03 - PCAPNG reader
+
+**Deliverables:** SHB, IDB, EPB, SPB, interface-specific link types and time resolution.
+
+**Acceptance:** Mixed interface and byte-order captures parse correctly.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M04 - Link and network decoders
+
+**Deliverables:** Ethernet/VLAN, SLL/SLL2, raw IP, ARP, IPv4/IPv6 and fragment handling.
+
+**Acceptance:** Correct address extraction and safe handling of invalid frames.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M05 - Transport decoders
+
+**Deliverables:** TCP, UDP, ICMP/ICMPv6 ports, flags, sizes and metadata.
+
+**Acceptance:** Transport summaries reconcile with fixture packets.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M06 - IP conversation engine
+
+**Deliverables:** Canonical bidirectional flows, endpoints, peers, packet and byte directions.
+
+**Acceptance:** Correct IP pair and source/destination summaries.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M07 - Application metadata
+
+**Deliverables:** DNS, visible HTTP/1 and TLS ClientHello metadata, known/guessed service distinction.
+
+**Acceptance:** No inferred values misrepresented as observed.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M08 - Traffic analytics dashboard
+
+**Deliverables:** Overview, traffic timeline, protocol distribution, top talkers and ports.
+
+**Acceptance:** Charts reconcile with actual capture counts.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M09 - Packet inspector & search
+
+**Deliverables:** Packet pagination, filters and drill-down from hosts and flows.
+
+**Acceptance:** Large captures remain usable and results cite packet evidence.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M10 - Explainable anomaly rules
+
+**Deliverables:** Rule-based resets, burst traffic, port spread and abnormal ratios.
+
+**Acceptance:** Reproducible evidence and clear false-positive cautions.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M11 - Reports & exports
+
+**Deliverables:** CSV, JSON, print-ready PDF, SHA-256, capture limitations.
+
+**Acceptance:** Exports reproduce summaries and evidence.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M12 - Large-capture processing
+
+**Deliverables:** Bounded memory, SQLite option, progress, cancellation and cleanup.
+
+**Acceptance:** Stress tests remain within documented resource caps.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M13 - Security regression testing
+
+**Deliverables:** Malformed-file corpus, fuzz tests, XSS, CSRF and CSV injection coverage.
+
+**Acceptance:** Automated validation and adversarial cases pass.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
+
+## M14 - Release and deployment
+
+**Deliverables:** XAMPP, Kali/Linux guides, fixtures, CI matrix and versioned package.
+
+**Acceptance:** Fresh installation and end-to-end acceptance verified.
+
+- [ ] Functional implementation
+- [ ] Unit/integration tests
+- [ ] Malformed and negative tests
+- [ ] Documentation
+- [ ] CI passing and review
