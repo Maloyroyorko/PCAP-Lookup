@@ -20,6 +20,7 @@ Windows/XAMPP: configure Apache to serve only the public/ directory. Keep PHP's 
     php tests/pcap_reader.php
     php tests/pcapng_reader.php
     php tests/link_network_decoder.php
+    php tests/transport_decoder.php
     python3 tests/http_upload.py
 
 The HTTP suite launches PHP on loopback, creates only synthetic captures, checks upload errors/statuses, verifies headers and confirms temporary files are removed.
@@ -28,7 +29,7 @@ The HTTP suite launches PHP on loopback, creates only synthetic captures, checks
 
 - 16 MiB file, 200,000 packets, 256 KiB individual packet record, 10,000 groups each for source IPs, destination IPs, ports and conversations. Files exceeding analysis limits return a clear rejection rather than partial totals.
 - The PHP upload path is used for analysis and not moved or stored; temporary files are removed after processing. PHP also removes uploads at request end. Session storage contains only the CSRF token, not capture data. Browser theme preference is the only persistent client setting.
-- Classic PCAP 2.4 and PCAPNG 1.0. Ethernet/VLAN, Linux cooked v1/v2, NULL/LOOP, raw IPv4/IPv6, ARP and bounded IP header decoding; basic transport identification/ports. Unsupported or truncated frames may count without decoded fields; richer protocol support is planned.
+- Classic PCAP 2.4 and PCAPNG 1.0. Ethernet/VLAN, Linux cooked v1/v2, NULL/LOOP, raw IPv4/IPv6, ARP and bounded IP header decoding; bounded transport-header decoding and observed statistics. Unsupported or truncated frames may count without decoded fields; richer protocol support is planned.
 - Captures and exports can contain sensitive metadata. Local deployment is intended; the application's offline logic does not make remote hosting equivalent to local processing.
 
 ## Classic PCAP reader (M02)
@@ -53,6 +54,15 @@ The HTTP suite launches PHP on loopback, creates only synthetic captures, checks
 - Ethernet source/destination MACs, cooked packet/hardware type, SLL2 interface index and up to eight VLAN tags (802.1Q, 802.1ad, 0x9100) are normalized. VLAN ID, priority and drop-eligible bit are retained.
 - ARP validates variable address lengths and returns Ethernet/IPv4 sender/target addresses and operation. These are not counted as IP conversation endpoints.
 - IPv4 validates version, IHL, declared length and fragment fields. IPv6 validates its fixed header, payload bounds and walks at most 16 Hop-by-Hop, Routing, Destination Options, Fragment and AH headers. ESP is opaque; jumbograms and other unsupported extensions are not traversed. Padding outside IP-declared length is not decoded.
-- No fragment reassembly: both first and later non-atomic fragments suppress transport port attribution. IPv4 retains its indicated IP protocol; IPv6 non-atomic fragments use the IPv6-FRAGMENT category. IPv6 atomic fragments can continue decoding. Incomplete or malformed headers are distinguished from unsupported and limit cases. No checksum validation or complete transport header validation (M05).
-- Header decoding status counts reconcile with packet totals. VLAN/fragment counters count observed headers; malformed IP packets do not contribute to source/destination groups. For a captured valid IP header with a truncated body, observed addresses and available port fields can still be counted within declared/captured length. No fabricated port values or reconstructed payloads.
+- No fragment reassembly: both first and later non-atomic fragments suppress transport port attribution. IPv4 retains its indicated IP protocol; IPv6 non-atomic fragments use the IPv6-FRAGMENT category. IPv6 atomic fragments can continue decoding. Incomplete or malformed headers are distinguished from unsupported and limit cases. No checksum validation. M05 validates transport header bounds separately.
+- Header decoding status counts reconcile with packet totals. VLAN/fragment counters count observed headers; malformed IP packets do not contribute to source/destination groups. For a captured valid IP header with a truncated body, observed addresses and ports from a complete structurally valid transport header can still be counted within declared/captured length. No fabricated port values or reconstructed payloads.
 - Synthetic tests exercise each file link type, stacked VLAN, truncation, ARP, IPv4 options, IPv6 extensions, fragment handling, bounds and aggregate reconciliation; HTTP fixtures verify VLAN and fragment summary display.
+
+## Transport decoders (M05)
+
+- TCP: validates minimum header, data offset (20–60 bytes), captured/declared IP bounds, and option envelope lengths. Observes source/destination ports, nine flag bits (including the historical NS/AE bit), window, sequence and acknowledgment numbers. Option values are not extracted. No stream reassembly, retransmission or session inference.
+- UDP: validates eight-byte header and declared UDP length (8 through available declared IP bytes). Trailing IP bytes outside UDP length are not attributed to UDP. UDP zero-length jumbogram semantics are not supported.
+- ICMP/ICMPv6: observes common type/code header, validates eight-byte fixed fields for echo and common error types; echo identifier/sequence retained. Other types expose only the four-byte common header. No quoted/inner packet decoding, semantic validation of all type/code combinations or extraction of message data.
+- TCP/UDP ports and flag/type counts only originate from structurally valid complete headers. A valid header with an incompletely captured body is tagged truncated_body; malformed or truncated_header records do not yield transport fields. Non-atomic fragments remain excluded from transport attribution. Transport status is tracked separately from link/network status; every packet has a transport summary status (including not_applicable or fragmented).
+- Per-protocol summary includes attempted and valid headers, declared and captured transport bytes and bytes after the parsed header. These are observed lengths rather than unique application payload bytes. TCP flag counts overlap, ICMP type/code groups capped at 10,000. Checksum verification is not implemented; capture offload effects and malformed checksums cannot be distinguished.
+- Synthetic tests exercise TCP offsets, options, flags and truncation; UDP lengths; ICMP/ICMPv6 echo/common error and unknown types; fragment exclusion, IPv6 extension offsets and aggregate reconciliation. Existing synthetic TCP header fixtures were corrected to have a valid data offset. HTTP tests verify summary fields and reject attribution of a malformed TCP port.
