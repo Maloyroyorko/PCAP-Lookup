@@ -53,6 +53,14 @@ function escape(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+function formatTimestamp(?int $ns): string
+{
+    if ($ns === null) return 'None';
+    $seconds = intdiv($ns, 1000000000);
+    $fraction = $ns % 1000000000;
+    if ($fraction < 0) { --$seconds; $fraction += 1000000000; }
+    return gmdate('Y-m-d H:i:s', $seconds) . sprintf('.%09d UTC', $fraction);
+}
 function renderRows(array $rows): void
 {
     if (!$rows) {
@@ -86,13 +94,13 @@ function renderRows(array $rows): void
     </section>
     <section class="panel upload">
         <h2>Analyze a capture</h2>
-        <p>Classic PCAP · 16 MiB maximum · No persistent capture storage</p>
+        <p>PCAP / PCAPNG · 16 MiB maximum · No persistent capture storage</p>
         <form action="./" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
             <label for="capture">Choose capture file</label>
             <div class="form-row">
-                <input required id="capture" name="capture" type="file" accept=".pcap,.cap">
-                <button type="submit">Analyze PCAP</button>
+                <input required id="capture" name="capture" type="file" accept=".pcap,.cap,.pcapng">
+                <button type="submit">Analyze capture</button>
             </div>
         </form>
         <?php if ($error !== ''): ?>
@@ -107,7 +115,17 @@ function renderRows(array $rows): void
             <div><small>Recorded wire bytes</small><strong><?= number_format($data['wire_bytes']) ?></strong></div>
             <div><small>Source IP addresses</small><strong><?= number_format(count($data['sources'])) ?></strong></div>
         </section>
-        <p class="meta">Link type: <?= (int) $data['metadata']['link_type'] ?> · First timestamp: <?= $data['start'] !== null ? escape(gmdate('Y-m-d H:i:s', (int) $data['start']) . ' UTC') : 'None' ?></p>
+        <p class="meta">Format: <?= escape($data['metadata']['format'] ?? 'PCAP') ?> · Link types: <?= escape(implode(', ', $data['metadata']['link_types'] ?? [$data['metadata']['link_type']])) ?> · First timestamp: <?= escape(formatTimestamp($data['start_ns'])) ?></p>
+        <?php if (isset($data['metadata']['interfaces'])): ?>
+            <section class="panel"><h2>Capture interfaces</h2>
+                <p class="meta"><?= (int) $data['metadata']['sections'] ?> section(s) · <?= count($data['metadata']['interfaces']) ?> interface(s)</p>
+                <div class="scroll"><table><thead><tr><th>Section</th><th>Interface</th><th>Link type</th><th>Tick duration</th><th>Offset (s)</th></tr></thead><tbody>
+                <?php foreach ($data['metadata']['interfaces'] as $interface): ?>
+                    <tr><td><?= (int) $interface['section'] ?></td><td><?= (int) $interface['interface_id'] ?></td><td><?= (int) $interface['link_type'] ?></td><td><?= (int) $interface['ts_base'] ?>^-<?= (int) $interface['ts_exponent'] ?> s</td><td><?= (int) $interface['ts_offset_seconds'] ?></td></tr>
+                <?php endforeach; ?>
+                </tbody></table></div>
+            </section>
+        <?php endif; ?>
         <?php foreach ($data['warnings'] as $warning): ?>
             <p class="notice"><?= escape($warning) ?></p>
         <?php endforeach; ?>
@@ -133,9 +151,9 @@ function renderRows(array $rows): void
                 </tbody></table></div>
         </section>
     <?php else: ?>
-        <section class="panel empty"><h2>No capture analyzed</h2><p>Choose a PCAP file to view its packet counts, IP addresses, destination ports and conversations.</p></section>
+        <section class="panel empty"><h2>No capture analyzed</h2><p>Choose a PCAP or PCAPNG file to view its packet counts, IP addresses, destination ports and conversations.</p></section>
     <?php endif; ?>
-    <footer>Credit to: <strong>Maloy Roy Orko – Web Security Insights</strong><span>Alpha · Passive header analysis · PCAPNG planned</span></footer>
+    <footer>Credit to: <strong>Maloy Roy Orko – Web Security Insights</strong><span>Alpha · Passive header analysis · PCAP / PCAPNG</span></footer>
 </main>
 </body>
 </html>
