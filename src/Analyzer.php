@@ -46,18 +46,23 @@ final class Analyzer {
         $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'warnings'=>[]];
         $meta=(new PcapReader())->read($file, function(array $p) use (&$out): void {
             $out['packets']++; $out['bytes']+=$p['captured'];$out['wire_bytes']+=$p['wire'];
-            $out['start']??=$p['time'];$out['end']=$p['time'];
+            $out['start']=$out['start']===null?$p['time']:min($out['start'],$p['time']);
+            $out['end']=$out['end']===null?$p['time']:max($out['end'],$p['time']);
             $d=self::decode($p['raw'],$p['link']);$proto=$d['protocol'];
             $out['protocols'][$proto]=($out['protocols'][$proto]??0)+1;
             if (!isset($d['src'],$d['dst'])) return;
-            foreach (['sources'=>$d['src'],'destinations'=>$d['dst']] as $bucket=>$ip) $out[$bucket][$ip]=($out[$bucket][$ip]??0)+1;
+            foreach (['sources'=>$d['src'],'destinations'=>$d['dst']] as $bucket=>$ip) {
+                if (!isset($out[$bucket][$ip]) && count($out[$bucket]) >= 10000) throw new RuntimeException('Endpoint group limit exceeded.');
+                $out[$bucket][$ip]=($out[$bucket][$ip]??0)+1;
+            }
             $left=$d['src'].(isset($d['sport'])?':'.$d['sport']:'');
             $right=$d['dst'].(isset($d['dport'])?':'.$d['dport']:'');
             $pair=[$left,$right];sort($pair,SORT_STRING);
             $key=implode(' | ',$pair).' | '.$proto;
+            if (!isset($out['conversations'][$key]) && count($out['conversations']) >= 10000) throw new RuntimeException('Conversation group limit exceeded.');
             $out['conversations'][$key]['packets']=($out['conversations'][$key]['packets']??0)+1;
             $out['conversations'][$key]['bytes']=($out['conversations'][$key]['bytes']??0)+$p['captured'];
-            if (isset($d['dport'])) {$port=(string)$d['dport'];$out['ports'][$port]=($out['ports'][$port]??0)+1;}
+            if (isset($d['dport'])) {$port=(string)$d['dport'];if (!isset($out['ports'][$port]) && count($out['ports']) >= 10000) throw new RuntimeException('Port group limit exceeded.');$out['ports'][$port]=($out['ports'][$port]??0)+1;}
         });
         $out['metadata']=$meta;
         if (!in_array($meta['link_type'],[1,101],true)) $out['warnings'][]='This link type cannot yet be decoded; totals include its frames.';
@@ -80,7 +85,7 @@ final class Analyzer {
             $type=match(ord($b[0])>>4){4=>0x0800,6=>0x86dd,default=>0};
         } else return ['protocol'=>'UNSUPPORTED-LINK'];
         if($type===0x0800){
-            if($n<$offset+20 || ord($b[$offset])>>4!==4)return ['protocol'=>'TRUNCATED'];
+            if($n<$offset+20 || (ord($b[$offset])>>4)!==4)return ['protocol'=>'TRUNCATED'];
             $ihl=(ord($b[$offset])&15)*4;
             if($ihl<20||$n<$offset+$ihl)return ['protocol'=>'TRUNCATED'];
             $total=unpack('n',substr($b,$offset+2,2))[1];
