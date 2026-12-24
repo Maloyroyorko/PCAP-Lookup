@@ -17,3 +17,5 @@ jobs:
         run: find public src tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: PCAP parser smoke checks
         run: php tests/smoke.php
+      - name: M01 local HTTP integration checks
+        run: python3 tests/http_upload.py
