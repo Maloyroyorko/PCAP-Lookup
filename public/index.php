@@ -1,34 +1,131 @@
 <?php
 declare(strict_types=1);
+
+use PcapLookup\Http\UploadController;
+
+require dirname(__DIR__) . '/src/Analyzer.php';
+require dirname(__DIR__) . '/src/Http/UploadController.php';
+
+ini_set('display_errors', '0');
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+session_name('PCAPLOOKUP');
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'httponly' => true,
+    'samesite' => 'Strict',
+]);
 session_start();
-require dirname(__DIR__).'/src/Analyzer.php';
-use PcapLookup\Analyzer;
+if (!is_string($_SESSION['csrf'] ?? null)) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+$csrf = $_SESSION['csrf'];
+session_write_close();
+
+header('Cache-Control: no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'");
-$_SESSION['csrf']??=bin2hex(random_bytes(32));$error='';$data=null;
-if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
-    if(!hash_equals($_SESSION['csrf'],(string)($_POST['csrf']??''))){http_response_code(403);$error='Invalid form token. Refresh and retry.';}
-    elseif(!isset($_FILES['capture'])||!is_array($_FILES['capture'])||$_FILES['capture']['error']!==UPLOAD_ERR_OK){$error='File upload failed. Check PHP upload limits.';}
-    elseif($_FILES['capture']['size']<24||$_FILES['capture']['size']>16*1024*1024||!is_uploaded_file($_FILES['capture']['tmp_name'])){$error='Please upload a valid PCAP smaller than 16 MiB.';}
-    else{
-        $path=$_FILES['capture']['tmp_name'];$fp=fopen($path,'rb');$magic=$fp?bin2hex(fread($fp,4)):'';if($fp)fclose($fp);
-        if(!in_array($magic,['d4c3b2a1','a1b2c3d4','4d3cb2a1','a1b23c4d'],true))$error='This alpha accepts classic PCAP only; PCAPNG is planned for M03.';
-        else try{$data=(new Analyzer())->analyze($path);}catch(Throwable $e){$error='Could not parse capture: '.$e->getMessage();}
+header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+
+$result = (new UploadController())->handle($_SERVER, $_POST, $_FILES, $csrf);
+http_response_code($result['status']);
+if ($result['status'] === 405) {
+    header('Allow: GET, POST');
+}
+$error = $result['error'];
+$data = $result['data'];
+
+function escape(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+function renderRows(array $rows): void
+{
+    if (!$rows) {
+        echo '<tr><td colspan="2">No decoded records.</td></tr>';
+        return;
+    }
+    foreach (array_slice($rows, 0, 100, true) as $key => $value) {
+        echo '<tr><td>' . escape((string) $key) . '</td><td>' . number_format((int) $value) . '</td></tr>';
     }
 }
-function esc(string $s):string{return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
-function tbl(array $rows):void{foreach(array_slice($rows,0,100,true) as $k=>$v)echo '<tr><td>'.esc((string)$k).'</td><td>'.number_format((int)$v).'</td></tr>';}
-?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PCAP Lookup | Web Security Insights</title><link rel="stylesheet" href="assets/app.css"></head><body><main>
-<header><p class="overline">MALOY ROY ORKO · WEB SECURITY INSIGHTS</p><h1>PCAP <span>Lookup</span></h1><p>Understand which IP addresses communicated, which protocols they used, and how much traffic they exchanged.</p></header>
-<section class="panel"><h2>Analyze network traffic</h2><p>Offline-first, local processing in raw PHP. Uploads are read from PHP's temporary directory, not intentionally saved by this application.</p><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="<?=esc($_SESSION['csrf'])?>"><label for="capture">PCAP capture</label><input type="file" id="capture" name="capture" accept=".pcap,.cap" required><button>Analyze PCAP</button></form><?php if($error):?><p class="error" role="alert"><?=esc($error)?></p><?php endif;?></section>
-<?php if($data):?>
-<div class="stats"><div><small>Packets</small><strong><?=number_format($data['packets'])?></strong></div><div><small>Captured bytes</small><strong><?=number_format($data['bytes'])?></strong></div><div><small>Wire bytes</small><strong><?=number_format($data['wire_bytes'])?></strong></div><div><small>Source IPs</small><strong><?=count($data['sources'])?></strong></div></div>
-<p class="meta">Link type: <?=$data['metadata']['link_type']?> · First timestamp: <?=$data['start']!==null?esc(gmdate('Y-m-d H:i:s',(int)$data['start']).' UTC'):'None'?></p>
-<?php foreach($data['warnings'] as $warning):?><p class="warning"><?=esc($warning)?></p><?php endforeach;?>
-<div class="grid"><?php foreach(['protocols'=>'Transport protocols','sources'=>'Source IP addresses','destinations'=>'Destination IP addresses','ports'=>'Destination ports'] as $key=>$title):?><section class="panel"><h2><?=esc($title)?></h2><table><thead><tr><th>Name</th><th>Packets</th></tr></thead><tbody><?php tbl($data[$key]);?></tbody></table></section><?php endforeach;?></div>
-<section class="panel"><h2>IP conversations</h2><p>Bidirectional endpoint pairs. Directional bytes, TLS/DNS inspection and PCAPNG are future milestones.</p><div class="scroll"><table><thead><tr><th>Endpoints and protocol</th><th>Packets</th><th>Captured bytes</th></tr></thead><tbody><?php foreach(array_slice($data['conversations'],0,200,true) as $key=>$v):?><tr><td><?=esc($key)?></td><td><?=number_format($v['packets'])?></td><td><?=number_format($v['bytes'])?></td></tr><?php endforeach;?></tbody></table></div></section>
-<?php endif;?>
-<footer>Created by <strong>Maloy Roy Orko</strong> · Web Security Insights · Alpha version: partial protocol decoding, no application inspection.</footer>
-</main></body></html>
+?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>PCAP Lookup | Web Security Insights</title>
+    <link rel="stylesheet" href="assets/app.css">
+    <script src="assets/theme.js" defer></script>
+</head>
+<body>
+<main>
+    <header class="top">
+        <a class="brand" href="./">PCAP Lookup</a>
+        <button type="button" class="secondary" id="theme-toggle" aria-label="Switch color theme" hidden>Switch theme</button>
+    </header>
+    <section class="intro">
+        <p class="credit">Maloy Roy Orko · Web Security Insights</p>
+        <h1>Traffic overview</h1>
+        <p>Understand communicating IP addresses, protocols and traffic volume from an imported capture.</p>
+    </section>
+    <section class="panel upload">
+        <h2>Analyze a capture</h2>
+        <p>Classic PCAP · 16 MiB maximum · No persistent capture storage</p>
+        <form action="./" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
+            <label for="capture">Choose capture file</label>
+            <div class="form-row">
+                <input required id="capture" name="capture" type="file" accept=".pcap,.cap">
+                <button type="submit">Analyze PCAP</button>
+            </div>
+        </form>
+        <?php if ($error !== ''): ?>
+            <p class="notice error" role="alert"><?= escape($error) ?></p>
+        <?php endif; ?>
+    </section>
+    <?php if ($data !== null): ?>
+        <div class="result-heading"><h2>Capture summary</h2><a href="./">Clear results</a></div>
+        <section class="stats" aria-label="Capture summary">
+            <div><small>Packets</small><strong><?= number_format($data['packets']) ?></strong></div>
+            <div><small>Captured bytes</small><strong><?= number_format($data['bytes']) ?></strong></div>
+            <div><small>Recorded wire bytes</small><strong><?= number_format($data['wire_bytes']) ?></strong></div>
+            <div><small>Source IP addresses</small><strong><?= number_format(count($data['sources'])) ?></strong></div>
+        </section>
+        <p class="meta">Link type: <?= (int) $data['metadata']['link_type'] ?> · First timestamp: <?= $data['start'] !== null ? escape(gmdate('Y-m-d H:i:s', (int) $data['start']) . ' UTC') : 'None' ?></p>
+        <?php foreach ($data['warnings'] as $warning): ?>
+            <p class="notice"><?= escape($warning) ?></p>
+        <?php endforeach; ?>
+        <div class="grid">
+            <?php foreach (['protocols' => 'Protocol categories', 'sources' => 'Source IP addresses', 'destinations' => 'Destination IP addresses', 'ports' => 'Destination ports'] as $key => $title): ?>
+                <section class="panel">
+                    <h2><?= escape($title) ?></h2>
+                    <p class="meta">Showing up to 100 groups, ranked by packet count.</p>
+                    <div class="scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Packets</th></tr></thead>
+                        <tbody><?php renderRows($data[$key]); ?></tbody></table></div>
+                </section>
+            <?php endforeach; ?>
+        </div>
+        <section class="panel">
+            <h2>IP conversations</h2>
+            <p>Bidirectional endpoint groups, not individual sessions. Showing up to 200 groups. Directional statistics are planned for M06.</p>
+            <div class="scroll"><table><thead><tr><th scope="col">Endpoints and protocol</th><th scope="col">Packets</th><th scope="col">Captured bytes</th></tr></thead>
+                <tbody>
+                <?php if (!$data['conversations']): ?><tr><td colspan="3">No decoded conversations.</td></tr><?php endif; ?>
+                <?php foreach (array_slice($data['conversations'], 0, 200, true) as $key => $value): ?>
+                    <tr><td><?= escape($key) ?></td><td><?= number_format($value['packets']) ?></td><td><?= number_format($value['bytes']) ?></td></tr>
+                <?php endforeach; ?>
+                </tbody></table></div>
+        </section>
+    <?php else: ?>
+        <section class="panel empty"><h2>No capture analyzed</h2><p>Choose a PCAP file to view its packet counts, IP addresses, destination ports and conversations.</p></section>
+    <?php endif; ?>
+    <footer>Credit to: <strong>Maloy Roy Orko – Web Security Insights</strong><span>Alpha · Passive header analysis · PCAPNG planned</span></footer>
+</main>
+</body>
+</html>
