@@ -71,13 +71,14 @@
 
 **Deliverables:** TCP, UDP, ICMP/ICMPv6 ports, flags, sizes and metadata.
 
-**Acceptance:** Transport summaries reconcile with fixture packets.
+**Acceptance:** Transport summaries reconcile with fixture packets.; 778 synthetic regression assertions passed per PHP version.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51626277341))
+- [ ] PR review (draft #16)
 
 ## M06 - IP conversation engine
 
