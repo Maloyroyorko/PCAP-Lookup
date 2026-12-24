@@ -20,6 +20,16 @@ def fixture():
     frame += struct.pack("!HHIIHHHH", 12345, 443, 1, 0, 0x5010, 8192, 0, 0)
     return global_header + struct.pack("<IIII", 1700000000, 123456, len(frame), len(frame)) + frame
 
+def ng_fixture():
+    def block(kind, body):
+        total = 12 + len(body)
+        return struct.pack("<II", kind, total) + body + struct.pack("<I", total)
+    frame = fixture()[40:]
+    shb = block(0x0A0D0D0A, struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1))
+    idb = block(1, struct.pack("<HHI", 1, 0, 65535))
+    epb = block(6, struct.pack("<IIIII", 0, 0, 1234567, len(frame), len(frame)) + frame + b"\0" * (-len(frame) % 4))
+    return shb + idb + epb
+
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
@@ -97,6 +107,11 @@ def run():
                     return page
                 page = upload(200, "valid classic PCAP", fixture(), marker="Capture summary")
                 check("192.0.2.1" in page and "198.51.100.2" in page and "TCP" in page, "Decoded metadata not shown")
+                page = upload(200, "valid PCAPNG", ng_fixture(), filename="synthetic.pcapng", marker="Capture interfaces")
+                check("192.0.2.1" in page and "198.51.100.2" in page and "TCP" in page, "PCAPNG metadata not shown")
+                check("1970-01-01 00:00:01.234567000 UTC" in page, "Exact PCAPNG timestamp not shown")
+                upload(422, "truncated PCAPNG", ng_fixture()[:-1], filename="synthetic.pcapng")
+                upload(422, "wrong PCAPNG trailer", ng_fixture()[:-4] + b"\0"*4, filename="synthetic.pcapng")
                 upload(403, "missing CSRF", fixture(), fields=[])
                 upload(403, "wrong CSRF", fixture(), fields=[("csrf", "invalid")])
                 upload(403, "non-scalar CSRF", fixture(), fields=[("csrf[]", csrf)])
