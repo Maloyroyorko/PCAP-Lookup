@@ -61,6 +61,23 @@ function formatTimestamp(?int $ns): string
     if ($fraction < 0) { --$seconds; $fraction += 1000000000; }
     return gmdate('Y-m-d H:i:s', $seconds) . sprintf('.%09d UTC', $fraction);
 }
+function renderDirection(array $row,string $prefix): string
+{
+    return number_format($row[$prefix.'_packets']).' / '.number_format($row[$prefix.'_bytes']).' / '.number_format($row[$prefix.'_wire_bytes']);
+}
+function renderConversationRows(array $rows): void
+{
+    if (!$rows) { echo '<tr><td colspan="7">No decoded groups.</td></tr>'; return; }
+    foreach (array_slice($rows,0,200,true) as $row) {
+        echo '<tr><td>'.escape($row['endpoint_a']).' ⇄ '.escape($row['endpoint_b']);
+        if (isset($row['protocol'])) echo ' · '.escape($row['protocol']).' ('.escape($row['port_scope']).')';
+        echo '</td><td>'.escape(renderDirection($row,'a_to_b')).'</td><td>'.escape(renderDirection($row,'b_to_a')).'</td>';
+        echo '<td>'.escape(renderDirection($row,'same_endpoint')).'</td>';
+        echo '<td>'.escape(number_format($row['packets']).' / '.number_format($row['bytes']).' / '.number_format($row['wire_bytes'])).'</td>';
+        echo '<td>'.escape(formatTimestamp($row['first_ns'])).' – '.escape(formatTimestamp($row['last_ns'])).'</td>';
+        echo '<td>'.number_format($row['untimed_packets']).'</td></tr>';
+    }
+}
 function renderRows(array $rows): void
 {
     if (!$rows) {
@@ -113,7 +130,7 @@ function renderRows(array $rows): void
             <div><small>Packets</small><strong><?= number_format($data['packets']) ?></strong></div>
             <div><small>Captured bytes</small><strong><?= number_format($data['bytes']) ?></strong></div>
             <div><small>Recorded wire bytes</small><strong><?= number_format($data['wire_bytes']) ?></strong></div>
-            <div><small>Source IP addresses</small><strong><?= number_format(count($data['sources'])) ?></strong></div>
+            <div><small>Observed IP endpoints</small><strong><?= number_format(count($data['endpoints'])) ?></strong></div>
         </section>
         <p class="meta">Format: <?= escape($data['metadata']['format'] ?? 'PCAP') ?> · Link types: <?= escape(implode(', ', $data['metadata']['link_types'] ?? [$data['metadata']['link_type']])) ?> · First timestamp: <?= escape(formatTimestamp($data['start_ns'])) ?></p>
         <?php if (isset($data['metadata']['interfaces'])): ?>
@@ -151,15 +168,27 @@ function renderRows(array $rows): void
             </tbody></table></div>
         </section>
         <section class="panel">
-            <h2>IP conversations</h2>
-            <p>Bidirectional endpoint groups, not individual sessions. Showing up to 200 groups. Directional statistics are planned for M06.</p>
-            <div class="scroll"><table><thead><tr><th scope="col">Endpoints and protocol</th><th scope="col">Packets</th><th scope="col">Captured bytes</th></tr></thead>
-                <tbody>
-                <?php if (!$data['conversations']): ?><tr><td colspan="3">No decoded conversations.</td></tr><?php endif; ?>
-                <?php foreach (array_slice($data['conversations'], 0, 200, true) as $key => $value): ?>
-                    <tr><td><?= escape($key) ?></td><td><?= number_format($value['packets']) ?></td><td><?= number_format($value['bytes']) ?></td></tr>
+            <h2>IP endpoint statistics</h2>
+            <p><?= number_format(count($data['endpoints'])) ?> distinct IPs · <?= number_format(count($data['ip_pairs'])) ?> IP pairs · <?= number_format(count($data['conversations'])) ?> endpoint groups</p>
+            <p class="meta">Packets / captured bytes / recorded wire bytes. Sent and received both include self-addressed packets; peer counts exclude self. Showing up to 200 endpoints.</p>
+            <div class="scroll"><table><thead><tr><th>IP</th><th>Distinct peers</th><th>Sent</th><th>Received</th><th>Self packets</th><th>First / last timestamp</th></tr></thead><tbody>
+                <?php if (!$data['endpoints']): ?><tr><td colspan="6">No decoded IP endpoints.</td></tr><?php endif; ?>
+                <?php foreach (array_slice($data['endpoints'],0,200,true) as $host=>$row): ?>
+                <tr><td><?= escape($host) ?></td><td><?= number_format($row['peers']) ?></td><td><?= escape(renderDirection($row,'sent')) ?></td><td><?= escape(renderDirection($row,'received')) ?></td><td><?= number_format($row['self_packets']) ?></td><td><?= escape(formatTimestamp($row['first_ns'])) ?> – <?= escape(formatTimestamp($row['last_ns'])) ?></td></tr>
                 <?php endforeach; ?>
+            </tbody></table></div>
+        </section>
+        <section class="panel">
+            <h2>IP conversations</h2>
+            <p>Canonical observed groups, not individual sessions or client/server roles. A and B use numeric-address ordering; identical endpoints use the self column. Values are packets / captured bytes / recorded wire bytes.</p>
+            <p class="meta">Grouped packets: <?= number_format($data['conversation_totals']['packets']) ?> · Unassigned packets: <?= number_format($data['unassigned_ip_totals']['packets']) ?> (<?= number_format($data['unassigned_ip_totals']['bytes']) ?> captured bytes / <?= number_format($data['unassigned_ip_totals']['wire_bytes']) ?> recorded wire bytes)</p>
+            <?php foreach (['ip_pairs'=>'IP pairs (all protocols)','conversations'=>'Endpoint groups (by protocol and observed ports)'] as $key=>$title): ?>
+                <h3><?= escape($title) ?></h3>
+                <p class="meta">Showing up to 200 groups; untimed records do not affect time bounds. IP-only groups do not imply port attribution.</p>
+                <div class="scroll"><table><thead><tr><th>A ⇄ B</th><th>A to B</th><th>B to A</th><th>Self</th><th>Total</th><th>First / last timestamp</th><th>Untimed packets</th></tr></thead><tbody>
+                <?php renderConversationRows($data[$key]); ?>
                 </tbody></table></div>
+            <?php endforeach; ?>
         </section>
     <?php else: ?>
         <section class="panel empty"><h2>No capture analyzed</h2><p>Choose a PCAP or PCAPNG file to view its packet counts, IP addresses, destination ports and conversations.</p></section>
