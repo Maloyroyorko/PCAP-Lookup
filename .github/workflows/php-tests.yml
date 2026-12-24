@@ -26,6 +26,6 @@ jobs:
       - name: M05 transport regression checks
         run: php tests/transport_decoder.php
       - name: M06 conversation regression checks
-        run: php tests/conversation_engine.php
+        run: php -d memory_limit=128M tests/conversation_engine.php
       - name: M01/M03/M04/M05/M06 local HTTP integration checks
         run: python3 tests/http_upload.py
