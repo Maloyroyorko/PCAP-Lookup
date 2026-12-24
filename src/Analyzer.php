@@ -4,18 +4,22 @@ namespace PcapLookup;
 use RuntimeException;
 
 require_once __DIR__ . '/Capture/PcapReader.php';
+require_once __DIR__ . '/Capture/PcapngReader.php';
 
 /** Basic IPv4/IPv6, TCP/UDP, ICMP, and ARP traffic statistics. */
 final class Analyzer {
     public function analyze(string $file): array {
         $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'start_ns'=>null,'end_ns'=>null,'warnings'=>[]];
-        $meta=(new PcapReader())->read($file, function(array $p) use (&$out): void {
+        if (str_contains($file, '://') || !is_file($file)) throw new RuntimeException('Local file required.');
+        $magic = @file_get_contents($file, false, null, 0, 4);
+        $reader = $magic === "\x0a\x0d\x0d\x0a" ? new PcapngReader() : new PcapReader();
+        $meta=$reader->read($file, function(array $p) use (&$out): void {
             $out['packets']++; $out['bytes']+=$p['captured'];$out['wire_bytes']+=$p['wire'];
-            if ($out['start_ns'] === null || $p['timestamp_ns'] < $out['start_ns']) {
+            if ($p['timestamp_ns'] !== null && ($out['start_ns'] === null || $p['timestamp_ns'] < $out['start_ns'])) {
                 $out['start_ns'] = $p['timestamp_ns'];
                 $out['start'] = $p['time'];
             }
-            if ($out['end_ns'] === null || $p['timestamp_ns'] > $out['end_ns']) {
+            if ($p['timestamp_ns'] !== null && ($out['end_ns'] === null || $p['timestamp_ns'] > $out['end_ns'])) {
                 $out['end_ns'] = $p['timestamp_ns'];
                 $out['end'] = $p['time'];
             }
@@ -36,7 +40,11 @@ final class Analyzer {
             if (isset($d['dport'])) {$port=(string)$d['dport'];if (!isset($out['ports'][$port]) && count($out['ports']) >= 10000) throw new RuntimeException('Port group limit exceeded.');$out['ports'][$port]=($out['ports'][$port]??0)+1;}
         });
         $out['metadata']=$meta;
-        if (!in_array($meta['link_type'],[1,101],true)) $out['warnings'][]='This link type cannot yet be decoded; totals include its frames.';
+        $links = $meta['link_types'] ?? [$meta['link_type']];
+        if (array_diff($links, [1,101])) $out['warnings'][]='Some link types cannot yet be decoded; totals include their frames.';
+        if (($meta['untimed_packets'] ?? 0) > 0) $out['warnings'][]='Simple Packet Blocks have no timestamp and are excluded from time bounds.';
+        if (($meta['subnanosecond_packets'] ?? 0) > 0) $out['warnings'][]='Subnanosecond timestamps are rounded down to whole nanoseconds.';
+        if (($meta['skipped_blocks'] ?? 0) > 0) $out['warnings'][]='Some non-supported PCAPNG block types were skipped.';
         foreach (['protocols','sources','destinations','ports'] as $k) arsort($out[$k]);
         uasort($out['conversations'],static fn($a,$b)=>$b['packets']<=>$a['packets']);
         return $out;
