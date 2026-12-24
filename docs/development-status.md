@@ -12,7 +12,7 @@
 | M03 — PCAPNG | Implemented; automated acceptance passed; PR review pending | SHB/IDB/EPB/SPB, mixed sections/interfaces; 154 assertions per PHP version; see CI below. |
 | M04 — Link and network decoding | Implemented; automated acceptance passed; PR review pending | Eight link types, bounded IPv4/IPv6, ARP, VLAN and fragments; 494 assertions per PHP version. |
 | M05 — Transport decoding | Implemented; automated acceptance passed; PR review pending | TCP/UDP/ICMP/ICMPv6 headers, lengths, flags and type/code stats; 778 assertions per PHP version. |
-| M06 — IP conversations | Partial | Host counts and aggregated bidirectional pairs; direction-by-direction metrics pending |
+| M06 — IP conversations | Implemented; automated acceptance passed; PR review pending | Canonical direction, IP pairs, peer counts, observed times and production group cap regression; 171 assertions per PHP version. |
 | M07–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
@@ -64,6 +64,16 @@
 - Existing synthetic TCP fixtures previously lacked valid data offsets; corrected those header bytes while retaining the earlier acceptance assertions. Synthetic tests cover flags, length boundaries, partial captures, IPv6 extensions, fragments and aggregate reconciliation. Loopback HTTP verifies panel and malformed-port suppression.
 - Synthetic-only validation. No reference-tool comparison, diverse real-world corpus, checksum validation, complete ICMP type-specific validation or transport session inference. Issue #6 remains open and PR #16 draft for human review.
 
+## M06 verification
+
+- Tested implementation commit: `9af673983792f27c26c71ec9ea97d08eb0f655fd`.
+- [Push CI 51627763652](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51627763652) and [PR CI 51627769528](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51627769528): **success**. PHP 8.2/8.3/8.4 each passed lint, original smoke tests, 131 M02, 154 M03, 494 M04, 778 M05 and 171 M06 assertions plus local HTTP integration.
+- Dedicated bounded ConversationAggregator separates distinct IP hosts, cross-protocol canonical IP pairs and protocol/validated-port endpoint groups. IPv6 labels are bracketed when a port is present; equivalent address spellings normalize; mapped IPv6 remains distinct. Self-addressed traffic, directional packets/captured/wire bytes, peer counts and signed nanosecond time bounds are explicit.
+- Grouped and unassigned totals reconcile to captured totals. No inferred ports from invalid transport or fragments; untimed SPBs count without affecting observed time bounds. No session inference or deduplication across capture interfaces/sections.
+- Synthetic regressions cover direction reversal, tuple collisions, self traffic, missing ports, protocol separation, caps, mixed sections/endian PCAPNG and out-of-order timestamps. HTTP verifies rendered IPv6 pairs, directional byte counts and exact times.
+- An additional maximum-group regression accepted 10,000 IP endpoints, 10,000 IP pairs and 10,000 endpoint groups at once, then rejected cap overflow. All three PHP versions recorded peak PHP allocation 46,137,344 bytes (44 MiB) with the test's 128 MiB memory limit. This is a synthetic aggregator-test allocation, not a production memory benchmark or peak RSS measurement.
+- Synthetic-only acceptance; real-world corpus, independent reference-tool comparison, deployment and human review remain outstanding. Issue #7 open, draft PR #16 unmerged.
+
 ## Earlier alpha verification
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
@@ -85,3 +95,5 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 - [M04 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/5)
 
 - [M05 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/6)
+
+- [M06 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/7)
