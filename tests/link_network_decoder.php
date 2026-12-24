@@ -118,6 +118,7 @@ m04category(m04ip4($udp,17,0x6000),101,'MALFORMED','malformed');
 m04category(m04ip4('x',17,0x2000),101,'MALFORMED','malformed');
 m04category(m04ip4($udp,17,0x8000),101,'MALFORMED','malformed');
 m04category(m04ip4($udp,17,0x1fff),101,'MALFORMED','malformed');
+m04category(m04ip4('x',17,0x1fff),101,'MALFORMED','malformed');
 m04category(m04ip4('',1),101,'ICMP','ok');
 
 $chain=m04ext(43).m04ext(60).m04ext(51).pack('CC',17,1).str_repeat("\0",10).$udp;
@@ -127,7 +128,7 @@ m04check($d['protocol']==='UDP' && $d['dport']===53,'IPv6 extension transport');
 foreach([1,8,9] as $field){
     $d=m04decode(m04ip6(m04frag(17,$field,$udp),44),101);
     m04check($d['protocol']==='IPv6-FRAGMENT' && $d['fragmented'] && !isset($d['dport']),'IPv6 fragment ports suppressed');
-    m04check($d['fragment_offset_bytes']===($field&0xfff8) && $d['fragment_next_header']===17,'IPv6 fragment fields');
+    m04check($d['fragment_offset_bytes']===($field&0xfff8) && $d['fragment_next_header']===17 && $d['ip_header_length']===48,'IPv6 fragment fields');
 }
 $d=m04decode(m04ip6(m04frag(17,0,$udp),44),101);
 m04check($d['atomic_fragment'] && !$d['fragmented'] && $d['dport']===53,'atomic fragment');
