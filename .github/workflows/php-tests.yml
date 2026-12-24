@@ -25,5 +25,7 @@ jobs:
         run: php tests/link_network_decoder.php
       - name: M05 transport regression checks
         run: php tests/transport_decoder.php
-      - name: M01/M03/M04/M05 local HTTP integration checks
+      - name: M06 conversation regression checks
+        run: php tests/conversation_engine.php
+      - name: M01/M03/M04/M05/M06 local HTTP integration checks
         run: python3 tests/http_upload.py
