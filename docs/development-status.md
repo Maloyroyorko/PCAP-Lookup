@@ -11,7 +11,7 @@
 | M02 — Classic PCAP parser | Implemented; automated acceptance passed; PR review pending | Dedicated reader and 131 regression assertions per PHP version; see CI evidence below. |
 | M03 — PCAPNG | Implemented; automated acceptance passed; PR review pending | SHB/IDB/EPB/SPB, mixed sections/interfaces; 154 assertions per PHP version; see CI below. |
 | M04 — Link and network decoding | Implemented; automated acceptance passed; PR review pending | Eight link types, bounded IPv4/IPv6, ARP, VLAN and fragments; 494 assertions per PHP version. |
-| M05 — Transport decoding | Partial | TCP/UDP/ICMP recognition and ports, extended metadata pending |
+| M05 — Transport decoding | Implemented; automated acceptance passed; PR review pending | TCP/UDP/ICMP/ICMPv6 headers, lengths, flags and type/code stats; 778 assertions per PHP version. |
 | M06 — IP conversations | Partial | Host counts and aggregated bidirectional pairs; direction-by-direction metrics pending |
 | M07–M14 | Not started | See roadmap |
 
@@ -55,6 +55,15 @@
 - No independent real-world corpus, reference-tool comparison, full transport validation or production deployment assessment. Unsupported extensions, jumbograms, LLC/SNAP and checksum verification remain limitations; M05 transport work remains partial.
 - Automated acceptance passed. Issue #5 stays open and PR #16 remains draft for human review.
 
+## M05 verification
+
+- Tested implementation commit: `943c3059205243fa1aa3a2560b3e94264453b4df`.
+- [Push CI 51626277341](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51626277341) and [PR CI 51626282065](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51626282065): **success**. PHP 8.2/8.3/8.4 each passed lint, original smoke checks, 131 M02, 154 M03, 494 M04 and 778 M05 assertions, and M01/M03/M04/M05 HTTP integration.
+- Dedicated bounded TransportDecoder validates TCP min/data-offset/option envelope, UDP datagram length, ICMP/ICMPv6 common and echo/common error headers. Observed TCP flags/window/sequence/acknowledgment and ICMP type/code fields; declared/captured transport and body lengths. No payload extraction, nested packet interpretation or reassembly.
+- Separate transport status counts reconcile with all packets; per-protocol validated-header/byte counts, TCP flag counts, ICMP type/code counts and valid-header-only destination ports. Truncated bodies retain structurally valid header metadata; malformed and truncated headers do not.
+- Existing synthetic TCP fixtures previously lacked valid data offsets; corrected those header bytes while retaining the earlier acceptance assertions. Synthetic tests cover flags, length boundaries, partial captures, IPv6 extensions, fragments and aggregate reconciliation. Loopback HTTP verifies panel and malformed-port suppression.
+- Synthetic-only validation. No reference-tool comparison, diverse real-world corpus, checksum validation, complete ICMP type-specific validation or transport session inference. Issue #6 remains open and PR #16 draft for human review.
+
 ## Earlier alpha verification
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
@@ -74,3 +83,5 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 - [M03 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/4)
 
 - [M04 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/5)
+
+- [M05 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/6)
