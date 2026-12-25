@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace PcapLookup\Decode;
 
+require_once __DIR__ . '/ApplicationClassifier.php';
+
 /** Passive, bounded transport-header decoder. Payload bytes are never returned. */
 final class TransportDecoder
 {
@@ -18,12 +20,16 @@ final class TransportDecoder
         }
         $captured = $capturedEnd - $start;
         $declared = $declaredEnd - $start;
-        return match ($protocol) {
+        $decoded = match ($protocol) {
             'TCP' => self::tcp($bytes, $start, $captured, $declared),
             'UDP' => self::udp($bytes, $start, $captured, $declared),
             'ICMP', 'ICMPv6' => self::icmp($bytes, $protocol, $start, $captured, $declared),
             default => ['transport_status'=>'not_applicable'],
         };
+        if (($decoded['transport_header_valid'] ?? false) && in_array($protocol, ['TCP','UDP'], true)) {
+            $decoded += ApplicationClassifier::classify($bytes, $start + $decoded['transport_header_length'], $decoded);
+        }
+        return $decoded;
     }
 
     private static function tcp(string $b, int $o, int $cap, int $declared): array

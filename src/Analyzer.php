@@ -16,7 +16,7 @@ require_once __DIR__ . '/Analysis/ConversationAggregator.php';
 /** Basic IPv4/IPv6, TCP/UDP, ICMP, and ARP traffic statistics. */
 final class Analyzer {
     public function analyze(string $file): array {
-        $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'start_ns'=>null,'end_ns'=>null,'warnings'=>[],'decode_statuses'=>[],'fragmented_packets'=>0,'vlan_packets'=>0,'transport_statuses'=>[],'transport_stats'=>[],'tcp_flags'=>[],'icmp_types'=>[]];
+        $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'start_ns'=>null,'end_ns'=>null,'warnings'=>[],'decode_statuses'=>[],'fragmented_packets'=>0,'vlan_packets'=>0,'transport_statuses'=>[],'transport_stats'=>[],'tcp_flags'=>[],'icmp_types'=>[],'application_basis'=>[],'application_observed'=>[],'application_hints'=>[],'application_kinds'=>[]];
         if (str_contains($file, '://') || !is_file($file)) throw new RuntimeException('Local file required.');
         $magic = @file_get_contents($file, false, null, 0, 4);
         $reader = $magic === "\x0a\x0d\x0d\x0a" ? new PcapngReader() : new PcapReader();
@@ -38,6 +38,7 @@ final class Analyzer {
             if ($d['fragmented']??false) ++$out['fragmented_packets'];
             if (!empty($d['vlan_tags'])) ++$out['vlan_packets'];
             self::transportStats($out, $d);
+            self::applicationStats($out, $d);
             $conversations->observe($d,$p['captured'],$p['wire'],$p['timestamp_ns']);
             if (!isset($d['src'],$d['dst']) || $status === 'malformed') return;
             if (isset($d['dport'])) {$port=(string)$d['dport'];if (!isset($out['ports'][$port]) && count($out['ports']) >= 10000) throw new RuntimeException('Port group limit exceeded.');$out['ports'][$port]=($out['ports'][$port]??0)+1;}
@@ -50,8 +51,22 @@ final class Analyzer {
         if (($meta['untimed_packets'] ?? 0) > 0) $out['warnings'][]='Simple Packet Blocks have no timestamp and are excluded from time bounds.';
         if (($meta['subnanosecond_packets'] ?? 0) > 0) $out['warnings'][]='Subnanosecond timestamps are rounded down to whole nanoseconds.';
         if (($meta['skipped_blocks'] ?? 0) > 0) $out['warnings'][]='Some non-supported PCAPNG block types were skipped.';
-        foreach (['protocols','sources','destinations','ports','decode_statuses','transport_statuses','tcp_flags','icmp_types'] as $k) arsort($out[$k]);
+        foreach (['protocols','sources','destinations','ports','decode_statuses','transport_statuses','tcp_flags','icmp_types','application_basis','application_observed','application_hints','application_kinds'] as $k) arsort($out[$k]);
         return $out;
+    }
+    /** Mutually exclusive packet classifications; fixed keys, no payload retention. */
+    private static function applicationStats(array &$out, array $d): void {
+        $basis = $d['application_basis'] ?? 'not_applicable';
+        $out['application_basis'][$basis] = ($out['application_basis'][$basis] ?? 0) + 1;
+        if ($basis === 'observed_signature') {
+            $name = $d['application_protocol'];
+            $kind = $name . ' ' . $d['application_kind'];
+            $out['application_observed'][$name] = ($out['application_observed'][$name] ?? 0) + 1;
+            $out['application_kinds'][$kind] = ($out['application_kinds'][$kind] ?? 0) + 1;
+        } elseif ($basis === 'port_hint') {
+            $name = $d['application_protocol'];
+            $out['application_hints'][$name] = ($out['application_hints'][$name] ?? 0) + 1;
+        }
     }
     /** Aggregate observed header data only; no payload storage or session inference. */
     private static function transportStats(array &$out, array $d): void {

@@ -97,7 +97,7 @@
 
 **Deliverables:** DNS, visible HTTP/1 and TLS ClientHello metadata, known/guessed service distinction.
 
-**Acceptance:** No inferred values misrepresented as observed.
+**Acceptance:** No inferred values misrepresented as observed. Packet-local structural signatures and fixed-label aggregate metadata only; incomplete and unsupported data may yield unverified port hints. CI pending.
 
 - [ ] Functional implementation
 - [ ] Unit/integration tests

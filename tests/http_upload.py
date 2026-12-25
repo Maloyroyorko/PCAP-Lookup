@@ -61,6 +61,15 @@ def m06_fixture():
     b = ipv6("2001:db8::2", "2001:db8::1", 200, 100)
     return gh + struct.pack("<IIII", 10, 5, len(a), 48) + a + struct.pack("<IIII", 10, 1, len(b), 60) + b
 
+def m07_fixture():
+    body = b"GET /synthetic-private-marker HTTP/1.1\r\nHost: example.test\r\n\r\n"
+    ip = bytearray(fixture()[54:])
+    ip[2:4] = struct.pack("!H", len(ip) + len(body))
+    ip[22:24] = struct.pack("!H", 18080)
+    frame = bytes(ip) + body
+    gh = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 101)
+    return gh + struct.pack("<IIII", 1, 0, len(frame), len(frame)) + frame
+
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
@@ -156,6 +165,9 @@ def run():
                 check("Grouped packets: 2" in page and "Unassigned packets: 0" in page, "Conversation reconciliation")
                 check("1 / 48 / 48" in page and "1 / 48 / 60" in page and "2 / 96 / 108" in page, "Directional byte counts")
                 check("1970-01-01 00:00:10.000000001 UTC" in page and "1970-01-01 00:00:10.000000005 UTC" in page, "Observed time bounds")
+                page = upload(200, "application signatures", m07_fixture(), marker="Application signatures (packet-local)")
+                check("HTTP/1 Request" in page and "observed_signature" in page, "observed application signature")
+                check("synthetic-private-marker" not in page and "example.test" not in page, "application content not displayed")
                 upload(403, "missing CSRF", fixture(), fields=[])
                 upload(403, "wrong CSRF", fixture(), fields=[("csrf", "invalid")])
                 upload(403, "non-scalar CSRF", fixture(), fields=[("csrf[]", csrf)])

@@ -13,7 +13,8 @@
 | M04 — Link and network decoding | Implemented; automated acceptance passed; PR review pending | Eight link types, bounded IPv4/IPv6, ARP, VLAN and fragments; 494 assertions per PHP version. |
 | M05 — Transport decoding | Implemented; automated acceptance passed; PR review pending | TCP/UDP/ICMP/ICMPv6 headers, lengths, flags and type/code stats; 778 assertions per PHP version. |
 | M06 — IP conversations | Implemented; automated acceptance passed; PR review pending | Canonical direction, IP pairs, peer counts, observed times and production group cap regression; 171 assertions per PHP version. |
-| M07–M14 | Not started | See roadmap |
+| M07 — Application metadata | Implementation committed; CI pending | Packet-local DNS, HTTP/1, TLS signatures and separate port hints; synthetic regression pending. |
+| M08–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
 
@@ -74,6 +75,10 @@
 - An additional maximum-group regression accepted 10,000 IP endpoints, 10,000 IP pairs and 10,000 endpoint groups at once, then rejected cap overflow. All three PHP versions recorded peak PHP allocation 46,137,344 bytes (44 MiB) with the test's 128 MiB memory limit. This is a synthetic aggregator-test allocation, not a production memory benchmark or peak RSS measurement.
 - Synthetic-only acceptance; real-world corpus, independent reference-tool comparison, deployment and human review remain outstanding. Issue #7 open, draft PR #16 unmerged.
 
+## M07 verification
+
+- Implemented bounded packet-local classification and separate aggregate evidence categories. Synthetic acceptance pending on CI; no completion claim until checks pass. Issue #8 remains open.
+
 ## Earlier alpha verification
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
@@ -97,3 +102,5 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 - [M05 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/6)
 
 - [M06 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/7)
+
+- [M07 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/8)

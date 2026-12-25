@@ -148,7 +148,7 @@ function renderRows(array $rows): void
         <?php endforeach; ?>
         <p class="meta">VLAN-tagged packets: <?= number_format($data['vlan_packets']) ?> · Fragmented packets: <?= number_format($data['fragmented_packets']) ?> (no reassembly or port attribution)</p>
         <div class="grid">
-            <?php foreach (['protocols' => 'Protocol categories', 'decode_statuses' => 'Header decoding status (link/network)', 'transport_statuses' => 'Transport decoding status', 'tcp_flags' => 'Observed TCP flags', 'icmp_types' => 'ICMP type/code counts', 'sources' => 'Source IP addresses', 'destinations' => 'Destination IP addresses', 'ports' => 'Destination ports'] as $key => $title): ?>
+            <?php foreach (['protocols' => 'Protocol categories', 'application_basis' => 'Application evidence categories', 'application_observed' => 'Application signatures (packet-local)', 'application_kinds' => 'Observed signature types', 'application_hints' => 'Port-based service hints (unverified)', 'decode_statuses' => 'Header decoding status (link/network)', 'transport_statuses' => 'Transport decoding status', 'tcp_flags' => 'Observed TCP flags', 'icmp_types' => 'ICMP type/code counts', 'sources' => 'Source IP addresses', 'destinations' => 'Destination IP addresses', 'ports' => 'Destination ports'] as $key => $title): ?>
                 <section class="panel">
                     <h2><?= escape($title) ?></h2>
                     <p class="meta">Showing up to 100 groups, ranked by packet count.</p>
@@ -157,6 +157,10 @@ function renderRows(array $rows): void
                 </section>
             <?php endforeach; ?>
         </div>
+        <section class="panel">
+            <h2>Application classification limits</h2>
+            <p>Observed signatures are packet-local structural matches, not proof of a service or session. Port hints are unverified. No reassembly, decryption, names, URLs or content extraction. Empty, truncated, oversized or unrecognized bodies may yield hints or remain unclassified.</p>
+        </section>
         <section class="panel">
             <h2>Observed transport statistics</h2>
             <p>Only complete, structurally valid transport headers contribute byte counts. Body bytes are lengths after parsed headers, not extracted content. Flag counts overlap.</p>
