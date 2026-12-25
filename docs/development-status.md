@@ -14,7 +14,7 @@
 | M05 — Transport decoding | Implemented; automated acceptance passed; PR review pending | TCP/UDP/ICMP/ICMPv6 headers, lengths, flags and type/code stats; 778 assertions per PHP version. |
 | M06 — IP conversations | Implemented; automated acceptance passed; PR review pending | Canonical direction, IP pairs, peer counts, observed times and production group cap regression; 171 assertions per PHP version. |
 | M07 — Application metadata | Implemented; automated acceptance passed; PR review pending | Packet-local DNS, HTTP/1, TLS signatures and separate port hints; 267 assertions per PHP version. |
-| M08 — Traffic analytics dashboard | Implemented; CI pending | Bounded UTC time buckets, exact distributions and local bar metric switch. |
+| M08 — Traffic analytics dashboard | Implemented; automated acceptance passed; PR review pending | Bounded UTC buckets, reconciled distributions, local metric switch; 233 assertions per PHP version. |
 | M09–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
@@ -84,7 +84,10 @@
 
 ## M08 verification
 
-- Bounded single-pass traffic analytics, packet/captured/wire reconciliation and server-rendered charts. Synthetic acceptance pending on CI; issue #9 remains open.
+- Tested implementation commit `f4caa53685cdaa770771cbb85fb02d636a6cad76`: [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51748456047) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51748465587) both **success**. PHP 8.2/8.3/8.4 each passed lint, smoke, 131 M02, 154 M03, 494 M04, 778 M05, 171 M06, 267 M07 and 233 M08 assertions (2,228 per PHP version), Node metric-switch tests and combined local HTTP integration.
+- Single-pass adaptive UTC buckets (1 second minimum, up to 120 rows), negative timestamps, zero intervals and separate untimed totals. Protocol, transport-specific destination-port, source-IP and destination-IP distributions reconcile independently for packet/captured/wire totals, including Other and unassigned rows. Server-rendered exact tables/native meters and local metric switch preserve content security policy and no-JS fallback.
+- Regression fixtures exercise empty/untimed/out-of-order captures, signed nanosecond extremes, coarsening, top-group remainder, zero port, fragment/malformed exclusion and fail-closed reconciliation. HTTP fixture verifies PCAPNG SPB untimed accounting, gap intervals and dashboard totals. Node test uses DOM doubles, not browser rendering.
+- Synthetic-only acceptance; human review of responsive layout and real-world capture validation remain pending. Issue #9 and draft PR #16 remain open.
 
 ## Earlier alpha verification
 

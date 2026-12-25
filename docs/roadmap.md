@@ -110,13 +110,14 @@
 
 **Deliverables:** Overview, traffic timeline, protocol distribution, top talkers and ports.
 
-**Acceptance:** Charts reconcile with actual capture counts, including timed/untimed and Other/unassigned rows for packet, captured byte and recorded wire byte metrics. Synthetic acceptance pending.
+**Acceptance:** Charts reconcile with actual capture counts, including timed/untimed and Other/unassigned rows for packet, captured byte and recorded wire byte metrics. 233 synthetic regression assertions passed per PHP version, plus Node metric switch and HTTP integration tests.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51748456047))
+- [ ] PR review (draft #16)
 
 ## M09 - Packet inspector & search
 
