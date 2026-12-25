@@ -2,9 +2,11 @@
 declare(strict_types=1);
 
 use PcapLookup\Http\UploadController;
+use PcapLookup\View\TrafficDashboard;
 
 require dirname(__DIR__) . '/src/Analyzer.php';
 require dirname(__DIR__) . '/src/Http/UploadController.php';
+require dirname(__DIR__) . '/src/View/TrafficDashboard.php';
 
 ini_set('display_errors', '0');
 ini_set('session.use_strict_mode', '1');
@@ -97,6 +99,7 @@ function renderRows(array $rows): void
     <title>PCAP Lookup | Web Security Insights</title>
     <link rel="stylesheet" href="assets/app.css">
     <script src="assets/theme.js" defer></script>
+    <script src="assets/analytics.js" defer></script>
 </head>
 <body>
 <main>
@@ -132,6 +135,7 @@ function renderRows(array $rows): void
             <div><small>Recorded wire bytes</small><strong><?= number_format($data['wire_bytes']) ?></strong></div>
             <div><small>Observed IP endpoints</small><strong><?= number_format(count($data['endpoints'])) ?></strong></div>
         </section>
+        <?php TrafficDashboard::render($data['analytics']); ?>
         <p class="meta">Format: <?= escape($data['metadata']['format'] ?? 'PCAP') ?> · Link types: <?= escape(implode(', ', $data['metadata']['link_types'] ?? [$data['metadata']['link_type']])) ?> · First timestamp: <?= escape(formatTimestamp($data['start_ns'])) ?></p>
         <?php if (isset($data['metadata']['interfaces'])): ?>
             <section class="panel"><h2>Capture interfaces</h2>

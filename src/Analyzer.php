@@ -5,6 +5,7 @@ use RuntimeException;
 use PcapLookup\Decode\LinkDecoder;
 use PcapLookup\Decode\NetworkDecoder;
 use PcapLookup\Analysis\ConversationAggregator;
+use PcapLookup\Analysis\TrafficAnalytics;
 
 require_once __DIR__ . '/Capture/PcapReader.php';
 require_once __DIR__ . '/Capture/PcapngReader.php';
@@ -12,6 +13,7 @@ require_once __DIR__ . '/Decode/LinkDecoder.php';
 require_once __DIR__ . '/Decode/TransportDecoder.php';
 require_once __DIR__ . '/Decode/NetworkDecoder.php';
 require_once __DIR__ . '/Analysis/ConversationAggregator.php';
+require_once __DIR__ . '/Analysis/TrafficAnalytics.php';
 
 /** Basic IPv4/IPv6, TCP/UDP, ICMP, and ARP traffic statistics. */
 final class Analyzer {
@@ -21,7 +23,8 @@ final class Analyzer {
         $magic = @file_get_contents($file, false, null, 0, 4);
         $reader = $magic === "\x0a\x0d\x0d\x0a" ? new PcapngReader() : new PcapReader();
         $conversations = new ConversationAggregator();
-        $meta=$reader->read($file, function(array $p) use (&$out,$conversations): void {
+        $analytics = new TrafficAnalytics();
+        $meta=$reader->read($file, function(array $p) use (&$out,$conversations,$analytics): void {
             $out['packets']++; $out['bytes']+=$p['captured'];$out['wire_bytes']+=$p['wire'];
             if ($p['timestamp_ns'] !== null && ($out['start_ns'] === null || $p['timestamp_ns'] < $out['start_ns'])) {
                 $out['start_ns'] = $p['timestamp_ns'];
@@ -39,12 +42,14 @@ final class Analyzer {
             if (!empty($d['vlan_tags'])) ++$out['vlan_packets'];
             self::transportStats($out, $d);
             self::applicationStats($out, $d);
+            $analytics->observe($d,$p['captured'],$p['wire'],$p['timestamp_ns']);
             $conversations->observe($d,$p['captured'],$p['wire'],$p['timestamp_ns']);
             if (!isset($d['src'],$d['dst']) || $status === 'malformed') return;
             if (isset($d['dport'])) {$port=(string)$d['dport'];if (!isset($out['ports'][$port]) && count($out['ports']) >= 10000) throw new RuntimeException('Port group limit exceeded.');$out['ports'][$port]=($out['ports'][$port]??0)+1;}
         });
         $out=array_replace($out,$conversations->summary());
         $out['unassigned_ip_totals']=['packets'=>$out['packets']-$out['conversation_totals']['packets'],'bytes'=>$out['bytes']-$out['conversation_totals']['bytes'],'wire_bytes'=>$out['wire_bytes']-$out['conversation_totals']['wire_bytes']];
+        $out['analytics']=$analytics->summary($out);
         $out['metadata']=$meta;
         $links = $meta['link_types'] ?? [$meta['link_type']];
         if (array_diff($links, LinkDecoder::SUPPORTED)) $out['warnings'][]='Some link types cannot yet be decoded; totals include their frames.';

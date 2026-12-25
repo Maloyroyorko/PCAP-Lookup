@@ -110,7 +110,7 @@
 
 **Deliverables:** Overview, traffic timeline, protocol distribution, top talkers and ports.
 
-**Acceptance:** Charts reconcile with actual capture counts.
+**Acceptance:** Charts reconcile with actual capture counts, including timed/untimed and Other/unassigned rows for packet, captured byte and recorded wire byte metrics. Synthetic acceptance pending.
 
 - [ ] Functional implementation
 - [ ] Unit/integration tests

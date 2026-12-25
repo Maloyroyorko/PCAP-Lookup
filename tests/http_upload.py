@@ -70,6 +70,19 @@ def m07_fixture():
     gh = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 101)
     return gh + struct.pack("<IIII", 1, 0, len(frame), len(frame)) + frame
 
+def m08_fixture():
+    def block(kind, body):
+        size = 12 + len(body)
+        return struct.pack("<II", kind, size) + body + struct.pack("<I", size)
+    frame = fixture()[40:]
+    padded = frame + b"\0" * (-len(frame) % 4)
+    shb = block(0x0A0D0D0A, struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1))
+    idb = block(1, struct.pack("<HHI", 1, 0, 65535))
+    def epb(tick):
+        return block(6, struct.pack("<IIIII", 0, 0, tick, len(frame), len(frame)) + padded)
+    spb = block(3, struct.pack("<I", len(frame)) + padded)
+    return shb + idb + epb(4000000) + epb(2000000) + spb
+
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
@@ -131,7 +144,7 @@ def run():
                 check("HttpOnly" in cookie and "SameSite=Strict" in cookie, "session cookie flags")
                 csrf = re.search(r'name="csrf" value="([a-f0-9]{64})"', html).group(1)
                 print("PASS: dashboard, security headers and session cookie")
-                for asset in ("assets/app.css", "assets/theme.js"):
+                for asset in ("assets/app.css", "assets/theme.js", "assets/analytics.js"):
                     check(request(asset)[0] == 200, "Asset unavailable: " + asset)
                 print("PASS: local CSS and theme JS assets")
                 def upload(expected, label, data=None, fields=None, file_field="capture", filename="synthetic.pcap", marker=None):
@@ -168,6 +181,12 @@ def run():
                 page = upload(200, "application signatures", m07_fixture(), marker="Application signatures (packet-local)")
                 check("HTTP/1 Request" in page and "observed_signature" in page, "observed application signature")
                 check("synthetic-private-marker" not in page and "example.test" not in page, "application content not displayed")
+                page = upload(200, "traffic analytics timeline", m08_fixture(), filename="synthetic.pcapng", marker="Traffic analytics")
+                check("Top IP senders" in page and "Top IP receivers" in page and "Destination port distribution" in page, "Analytics panels")
+                check("Untimed records: 1 packets / 54 captured bytes / 54 recorded wire bytes" in page, "Untimed chart totals")
+                check("1970-01-01 00:00:03 UTC" in page and 'data-packets="0"' in page, "Zero-count interval")
+                check('data-packets="3" data-bytes="162" data-wire-bytes="162"' in page, "Distribution totals")
+                check('src="assets/analytics.js"' in page and 'id="analytics-metric"' in page, "Local metric control")
                 upload(403, "missing CSRF", fixture(), fields=[])
                 upload(403, "wrong CSRF", fixture(), fields=[("csrf", "invalid")])
                 upload(403, "non-scalar CSRF", fixture(), fields=[("csrf[]", csrf)])

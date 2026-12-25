@@ -14,7 +14,8 @@
 | M05 — Transport decoding | Implemented; automated acceptance passed; PR review pending | TCP/UDP/ICMP/ICMPv6 headers, lengths, flags and type/code stats; 778 assertions per PHP version. |
 | M06 — IP conversations | Implemented; automated acceptance passed; PR review pending | Canonical direction, IP pairs, peer counts, observed times and production group cap regression; 171 assertions per PHP version. |
 | M07 — Application metadata | Implemented; automated acceptance passed; PR review pending | Packet-local DNS, HTTP/1, TLS signatures and separate port hints; 267 assertions per PHP version. |
-| M08–M14 | Not started | See roadmap |
+| M08 — Traffic analytics dashboard | Implemented; CI pending | Bounded UTC time buckets, exact distributions and local bar metric switch. |
+| M09–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
 
@@ -81,6 +82,10 @@
 - Fixed-label packet-local DNS query/response, visible HTTP/1 request/response and TLS ClientHello structural signature counts; port hints separate and ambiguous hints explicit. Every packet has one evidence basis. No names, URLs, credentials, payloads or decryption; no session inference or reassembly. Tests cover malformed/short signatures, bounds, conventional and alternate ports, aggregate reconciliation and dashboard non-disclosure.
 - Synthetic-only acceptance; classifier is not full protocol validation. Independent reference-tool comparison, real captures and human review remain outstanding; issue #8 and draft PR #16 remain open.
 
+## M08 verification
+
+- Bounded single-pass traffic analytics, packet/captured/wire reconciliation and server-rendered charts. Synthetic acceptance pending on CI; issue #9 remains open.
+
 ## Earlier alpha verification
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
@@ -106,3 +111,5 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 - [M06 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/7)
 
 - [M07 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/8)
+
+- [M08 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/9)
