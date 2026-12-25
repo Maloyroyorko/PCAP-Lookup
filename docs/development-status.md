@@ -13,7 +13,7 @@
 | M04 — Link and network decoding | Implemented; automated acceptance passed; PR review pending | Eight link types, bounded IPv4/IPv6, ARP, VLAN and fragments; 494 assertions per PHP version. |
 | M05 — Transport decoding | Implemented; automated acceptance passed; PR review pending | TCP/UDP/ICMP/ICMPv6 headers, lengths, flags and type/code stats; 778 assertions per PHP version. |
 | M06 — IP conversations | Implemented; automated acceptance passed; PR review pending | Canonical direction, IP pairs, peer counts, observed times and production group cap regression; 171 assertions per PHP version. |
-| M07 — Application metadata | Implementation committed; CI pending | Packet-local DNS, HTTP/1, TLS signatures and separate port hints; synthetic regression pending. |
+| M07 — Application metadata | Implemented; automated acceptance passed; PR review pending | Packet-local DNS, HTTP/1, TLS signatures and separate port hints; 267 assertions per PHP version. |
 | M08–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
@@ -77,7 +77,9 @@
 
 ## M07 verification
 
-- Implemented bounded packet-local classification and separate aggregate evidence categories. Synthetic acceptance pending on CI; no completion claim until checks pass. Issue #8 remains open.
+- Tested implementation commit `39d329cd0b40af8f10b12ce128b05c4052c5f838`: [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51747381669) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51747387020) both **success**. PHP 8.2/8.3/8.4 each passed lint, smoke tests, 131 M02, 154 M03, 494 M04, 778 M05, 171 M06 and 267 M07 assertions (1,995 per PHP version), plus combined local HTTP integration.
+- Fixed-label packet-local DNS query/response, visible HTTP/1 request/response and TLS ClientHello structural signature counts; port hints separate and ambiguous hints explicit. Every packet has one evidence basis. No names, URLs, credentials, payloads or decryption; no session inference or reassembly. Tests cover malformed/short signatures, bounds, conventional and alternate ports, aggregate reconciliation and dashboard non-disclosure.
+- Synthetic-only acceptance; classifier is not full protocol validation. Independent reference-tool comparison, real captures and human review remain outstanding; issue #8 and draft PR #16 remain open.
 
 ## Earlier alpha verification
 
