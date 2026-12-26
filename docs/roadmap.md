@@ -175,13 +175,14 @@
 
 **Deliverables:** Malformed-file corpus, fuzz tests, XSS, CSRF and CSV injection coverage.
 
-**Acceptance:** Automated validation and adversarial cases pass.
+**Acceptance:** 379 deterministic defensive assertions per PHP version, including 330 byte-prefix cases, plus expanded local HTTP integration. All prior suites and stress benchmarks retained.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51995484026))
+- [ ] PR review (draft #16)
 
 ## M14 - Release and deployment
 

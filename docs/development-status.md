@@ -19,7 +19,8 @@
 | M10 — Explainable anomaly rules | Implemented; automated acceptance passed; PR review pending | Five configurable aggregate indicators; 59 assertions per PHP version. |
 | M11 — Reports and exports | Implemented; automated acceptance passed; PR review pending | Aggregate JSON, typed CSV and printable HTML; SHA-256; 46 assertions per PHP version. |
 | M12 — Large-capture processing | Implemented; automated acceptance passed; PR review pending | 39 assertions per PHP version; both backends passed 200,000-record stress test. |
-| M13–M14 | Not started | See roadmap |
+| M13 — Security regression testing | Implemented; automated acceptance passed; PR review pending | 379 assertions per PHP version and expanded HTTP integration; see CI evidence below. |
+| M14 — Release and deployment | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
 
@@ -121,6 +122,14 @@
 - Both backends completed 200,000 records, 10,000 endpoints and 9,999 groups from an 11,200,024-byte synthetic capture in every matrix job. Across push/PR runs, memory: 10,633–16,844 ms, peak PHP allocation 56,623,104 bytes (54 MiB); SQLite: 15,320–24,958 ms, peak PHP allocation 75,497,472 bytes (72 MiB). All used a 128 MiB PHP memory limit and emitted 202 progress callbacks. Native allocation/RSS is not measured; SQLite had higher peak PHP allocation in these tests. The final bounded summary is materialized in either mode; no claim of unlimited capture scale or reduced RSS. Hard ceilings remain 16 MiB/200,000/10,000.
 - No live browser progress or background cancellation; callbacks are programmatic. Forced termination may leave temporary files. Real-world performance and human review pending. Issue #13 and draft PR #16 remain open.
 
+## M13 verification — 27 December 2026
+
+- Tested implementation commit `74cc16f7b4dcd94eaf57b820ace0e6cfd2e9ba46`: [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51995484026) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51995488642) both **success**. All six jobs across PHP 8.2/8.3/8.4 passed lint, smoke, 2,820 M02–M13 regression assertions per job (379 new M13), Node controls, both M12 stress benchmarks and combined local HTTP integration. Job logs confirm all 379 M13 assertions and new HTTP checks in every job.
+- 330 deterministic byte-prefix cases of two tiny synthetic classic PCAP and PCAPNG containers, distinguishing complete boundaries from partial structures and checking exact record totals. Unexpected PHP diagnostics cause test failures. Repeated valid/rejected/valid analysis in memory and SQLite checks atomic completion, budget enforcement and temporary cleanup.
+- Upload error mappings and PHP-managed upload provenance, ordinary local file preservation, harmless HTML metacharacter encoding in inspector attribute contexts, benign formula-like CSV strings, exact CSV/JSON text round-trip, independent session tokens, response cache/MIME/framing policy, filename privacy across dashboard/CSV/JSON/print and recovery following rejected uploads.
+- Restored setup guide from M12 implementation commit after finding the final M12 documentation commit had accidentally replaced it with a benchmark note. No parser or production settings changed.
+- These are deterministic synthetic regression and loopback HTTP tests, not unrestricted fuzzing, a browser security audit, third-party assessment or guarantee of vulnerability-free operation. No PHP runtime in local editing workspace; Python syntax checked locally and PHP verified via Actions. Real-world captures, deployment review and human PR acceptance remain pending. Issue #14 and draft PR #16 remain open.
+
 ## Earlier alpha verification
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
@@ -156,3 +165,5 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 - [M11 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/12)
 
 - [M12 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/13)
+
+- [M13 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/14)
