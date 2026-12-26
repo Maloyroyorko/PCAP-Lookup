@@ -155,6 +155,9 @@ def run():
                     body, ct = multipart(fields if fields is not None else [("csrf", csrf)], filename, data, file_field)
                     code, response_headers, page = request(body=body, content_type=ct)
                     check(code == expected, f"{label}: HTTP {code}, expected {expected}")
+                    check("no-store" in response_headers.get("Cache-Control", ""), f"{label}: cache policy")
+                    check(response_headers.get("X-Content-Type-Options") == "nosniff", f"{label}: MIME protection")
+                    check(response_headers.get("X-Frame-Options") == "DENY", f"{label}: framing protection")
                     if marker:
                         check(marker in page, f"{label}: missing marker")
                     if expected != 200:
@@ -250,6 +253,21 @@ def run():
                 upload(422, "invalid header version", fixture()[:4] + b"\x00\x00" + fixture()[6:])
                 upload(413, "capture over application limit", b"\x00" * (LIMIT + 1))
                 upload(200, "filename ignored", fixture(), filename="untrusted-name.pcap", marker="Capture summary")
+                # Independent browser session must not share the first form token.
+                separate = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+                with separate.open(url, timeout=20) as response:
+                    other_html = response.read().decode("utf-8")
+                other_token = re.search(r'name="csrf" value="([a-f0-9]{64})"', other_html).group(1)
+                check(other_token != csrf, "Independent session CSRF tokens")
+                upload(403, "M13 cross-session token rejected", fixture(), fields=[("csrf", other_token)])
+                label = "private&sample.pcap"
+                for fmt in ("dashboard", "json", "csv", "print"):
+                    page = upload(200, "M13 private filename " + fmt, fixture(), filename=label, fields=[("csrf", csrf), ("report_format", fmt)])
+                    check(label not in page and "private&amp;sample.pcap" not in page, "Filename privacy " + fmt)
+                for backend in ("memory", "sqlite"):
+                    upload(422, "M13 incomplete capture " + backend, fixture()[:-1], fields=[("csrf", csrf), ("processing_backend", backend)])
+                    upload(200, "M13 recovery " + backend, fixture(), fields=[("csrf", csrf), ("processing_backend", backend)], marker="Capture summary")
+                print("PASS: M13 session isolation, response headers, filename privacy and recovery")
                 code, _, page = request()
                 check(code == 200 and "No capture analyzed" in page, "Clear results")
                 check("192.0.2.1" not in page, "Capture data persisted into another GET")
