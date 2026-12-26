@@ -39,5 +39,7 @@ jobs:
         run: node tests/inspector_ui.js
       - name: M10 anomaly rules regression checks
         run: php tests/anomaly_rules.php
-      - name: M01/M03/M04/M05/M06/M07/M08/M09/M10 local HTTP integration checks
+      - name: M11 report exports regression checks
+        run: php tests/report_exports.php
+      - name: M01/M03/M04/M05/M06/M07/M08/M09/M10/M11 local HTTP integration checks
         run: python3 tests/http_upload.py

@@ -17,7 +17,8 @@
 | M08 — Traffic analytics dashboard | Implemented; automated acceptance passed; PR review pending | Bounded UTC buckets, reconciled distributions, local metric switch; 233 assertions per PHP version. |
 | M09 — Packet inspector and search | Implemented; automated acceptance passed; PR review pending | Exact filters, bounded pages, capture-relative evidence; 69 assertions per PHP version. |
 | M10 — Explainable anomaly rules | Implemented; automated acceptance passed; PR review pending | Five configurable aggregate indicators; 59 assertions per PHP version. |
-| M11–M14 | Not started | See roadmap |
+| M11 — Reports and exports | Implemented; CI pending | Shared aggregate JSON, typed CSV and printable HTML; capture SHA-256. |
+| M12–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
 
@@ -105,6 +106,10 @@
 - Synthetic regressions cover defaults, overrides, exact boundary/rounding, invalid thresholds and inconsistent aggregates, empty/untimed/single-bucket captures, deterministic ties and actual classic capture decoding. HTTP checks rendered evidence, form state, invalid/non-scalar thresholds and upload cleanup.
 - Synthetic-only acceptance. Threshold defaults are illustrative and not calibrated to any real environment; operational validation and human review remain outstanding. Issue #11 and draft PR #16 remain open.
 
+## M11 verification
+
+- Shared bounded aggregate report projection and three output formats implemented; synthetic acceptance pending on CI. Issue #12 remains open.
+
 ## Earlier alpha verification
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
@@ -136,3 +141,5 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 - [M09 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/10)
 
 - [M10 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/11)
+
+- [M11 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/12)

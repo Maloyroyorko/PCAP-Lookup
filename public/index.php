@@ -5,12 +5,14 @@ use PcapLookup\Http\UploadController;
 use PcapLookup\View\TrafficDashboard;
 use PcapLookup\View\InspectorView;
 use PcapLookup\View\AnomalyView;
+use PcapLookup\View\ReportView;
 
 require dirname(__DIR__) . '/src/Analyzer.php';
 require dirname(__DIR__) . '/src/Http/UploadController.php';
 require dirname(__DIR__) . '/src/View/TrafficDashboard.php';
 require dirname(__DIR__) . '/src/View/InspectorView.php';
 require dirname(__DIR__) . '/src/View/AnomalyView.php';
+require dirname(__DIR__) . '/src/View/ReportView.php';
 
 ini_set('display_errors', '0');
 ini_set('session.use_strict_mode', '1');
@@ -54,6 +56,18 @@ if ($result['status'] === 405) {
 }
 $error = $result['error'];
 $data = $result['data'];
+if ($result['status']===200 && isset($result['report_format'])) {
+    $format=$result['report_format'];
+    if ($format==='print') {
+        header('Content-Type: text/html; charset=utf-8');
+        ReportView::render($result['report']);
+    } else {
+        header('Content-Type: '.($format==='json'?'application/json':'text/csv').'; charset=utf-8');
+        header('Content-Disposition: attachment; filename="pcap-lookup-report.'.$format.'"');
+        echo $result['report_body'];
+    }
+    exit;
+}
 
 function escape(string $value): string
 {
@@ -128,8 +142,14 @@ function renderRows(array $rows): void
             <label for="capture">Choose capture file</label>
             <div class="form-row">
                 <input required id="capture" name="capture" type="file" accept=".pcap,.cap,.pcapng">
-                <button type="submit">Analyze capture</button>
+                <button type="submit" name="report_format" value="dashboard">Analyze capture</button>
             </div>
+            <div class="report-actions">
+                <button type="submit" class="secondary" name="report_format" value="json">Export JSON</button>
+                <button type="submit" class="secondary" name="report_format" value="csv">Export CSV</button>
+                <button type="submit" class="secondary" name="report_format" value="print">Print-ready report</button>
+            </div>
+            <p class="meta">Reports cover the entire capture and include the SHA-256 identifier. Re-select the capture to export after analysis; nothing is retained.</p>
         </form>
         <?php if ($error !== ''): ?>
             <p class="notice error" role="alert"><?= escape($error) ?></p>
@@ -143,6 +163,7 @@ function renderRows(array $rows): void
             <div><small>Recorded wire bytes</small><strong><?= number_format($data['wire_bytes']) ?></strong></div>
             <div><small>Observed IP endpoints</small><strong><?= number_format(count($data['endpoints'])) ?></strong></div>
         </section>
+        <p class="meta capture-hash">SHA-256: <code><?= escape($data['capture_identity']['sha256']) ?></code> · File bytes: <?= number_format($data['capture_identity']['file_bytes']) ?></p>
         <?php TrafficDashboard::render($data['analytics']); ?>
         <?php AnomalyView::render($data['anomalies']); ?>
         <?php InspectorView::render($data['inspector']); ?>

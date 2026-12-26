@@ -149,7 +149,7 @@
 
 **Deliverables:** CSV, JSON, print-ready PDF, SHA-256, capture limitations.
 
-**Acceptance:** Exports reproduce summaries and evidence.
+**Acceptance:** Shared bounded aggregate report projection reproduces summaries and evidence; SHA-256, typed CSV formula handling, JSON and browser print-ready HTML verified. Synthetic acceptance pending.
 
 - [ ] Functional implementation
 - [ ] Unit/integration tests

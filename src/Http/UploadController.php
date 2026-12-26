@@ -6,9 +6,15 @@ namespace PcapLookup\Http;
 use PcapLookup\Analyzer;
 use PcapLookup\Analysis\InspectorQuery;
 use PcapLookup\Analysis\AnomalyThresholds;
+use PcapLookup\Report\ReportBuilder;
+use PcapLookup\Report\ReportWriter;
+
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
+
+require_once __DIR__.'/../Report/ReportBuilder.php';
+require_once __DIR__.'/../Report/ReportWriter.php';
 
 /**
  * Accept only PHP-managed uploads. Never use a supplied filename as a path.
@@ -77,10 +83,22 @@ final class UploadController
             if (!in_array($magic, ['d4c3b2a1', 'a1b2c3d4', '4d3cb2a1', 'a1b23c4d', '0a0d0d0a'], true)) {
                 return $this->result(415, 'Only classic PCAP and PCAPNG captures are supported.');
             }
+            $format = array_key_exists('report_format',$post) ? $post['report_format'] : 'dashboard';
+            if (!is_string($format) || !in_array($format,['dashboard','json','csv','print'],true)) {
+                return $this->result(400,'Invalid report format.');
+            }
             $query = InspectorQuery::fromInput($post);
             $thresholds = AnomalyThresholds::fromInput($post);
-            $data = (new Analyzer())->analyze($path,$query,$thresholds);
-            return $this->result(200, '', $data);
+            $data = (new Analyzer())->analyze($path,$format==='dashboard'?$query:null,$thresholds);
+            $sha = hash_file('sha256',$path);
+            if ($sha===false) throw new RuntimeException('Could not hash capture.');
+            $data['capture_identity']=['sha256'=>$sha,'file_bytes'=>$size];
+            if ($format==='dashboard') return $this->result(200,'',$data);
+            $report = ReportBuilder::build($data);
+            $body = match ($format) {
+                'json'=>ReportWriter::json($report), 'csv'=>ReportWriter::csv($report), default=>null,
+            };
+            return $this->result(200) + ['report_format'=>$format,'report'=>$report,'report_body'=>$body];
         } catch (InvalidArgumentException $exception) {
             return $this->result(400, 'Invalid packet inspector filters or anomaly thresholds. Use the ranges shown on the form.');
         } catch (RuntimeException $exception) {

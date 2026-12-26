@@ -1,5 +1,9 @@
 """Local-only M01 integration checks using synthetic, header-only PCAP fixtures."""
 import http.cookiejar
+import csv
+import hashlib
+import io
+import json
 import pathlib
 import re
 import socket
@@ -144,7 +148,7 @@ def run():
                 check("HttpOnly" in cookie and "SameSite=Strict" in cookie, "session cookie flags")
                 csrf = re.search(r'name="csrf" value="([a-f0-9]{64})"', html).group(1)
                 print("PASS: dashboard, security headers and session cookie")
-                for asset in ("assets/app.css", "assets/theme.js", "assets/analytics.js", "assets/inspector.js"):
+                for asset in ("assets/app.css", "assets/theme.js", "assets/analytics.js", "assets/inspector.js", "assets/report.css", "assets/report.js"):
                     check(request(asset)[0] == 200, "Asset unavailable: " + asset)
                 print("PASS: local CSS and theme JS assets")
                 def upload(expected, label, data=None, fields=None, file_field="capture", filename="synthetic.pcap", marker=None):
@@ -202,6 +206,32 @@ def run():
                 check("100.00 %" in page and "Dominant protocol concentration" in page and 'value="100"' in page, "Threshold evidence and form state")
                 upload(400, "invalid anomaly threshold", fixture(), fields=[("csrf", csrf), ("anomaly_reset_percent", "101")])
                 upload(400, "non-scalar anomaly threshold", fixture(), fields=[("csrf", csrf), ("anomaly_minimum_packets[]", "1")])
+                capture = m08_fixture()
+                digest = hashlib.sha256(capture).hexdigest()
+                page = upload(200, "capture SHA-256", capture, filename="synthetic.pcapng", marker=digest)
+                for export_format in ("json", "csv", "print"):
+                    body, ct = multipart([("csrf", csrf), ("report_format", export_format)], "private-name.pcapng", capture)
+                    code, rh, output = request(body=body, content_type=ct)
+                    check(code == 200 and digest in output, export_format + " report identity")
+                    check("private-name.pcapng" not in output and "no-store" in rh.get("Cache-Control", ""), export_format + " report privacy")
+                    check(not any(uploads.iterdir()), export_format + " report cleanup")
+                    if export_format == "json":
+                        check("application/json" in rh.get("Content-Type", "") and 'filename="pcap-lookup-report.json"' in rh.get("Content-Disposition", ""), "JSON attachment")
+                        report = json.loads(output)
+                        check(report["totals"] == {"packets": 3, "bytes": 162, "wire_bytes": 162}, "JSON totals")
+                        check(report["timeline"]["untimed"]["packets"] == 1 and report["capture"]["sha256"] == digest, "JSON untimed and provenance")
+                        check("inspector" not in report and len(report["anomalies"]["rules"]) == 5, "JSON bounded aggregate scope")
+                    elif export_format == "csv":
+                        check("text/csv" in rh.get("Content-Type", "") and 'filename="pcap-lookup-report.csv"' in rh.get("Content-Disposition", ""), "CSV attachment")
+                        rows = {r["path"]:r["value"] for r in csv.DictReader(io.StringIO(output))}
+                        check(rows["/totals/packets"] == "3" and rows["/capture/sha256"] == digest and rows["/timeline/untimed/packets"] == "1", "CSV totals and evidence")
+                    else:
+                        check("text/html" in rh.get("Content-Type", "") and "Print / Save PDF" in output and "Warnings and limitations" in output, "Printable report")
+                        check("Packet inspector" not in output and "Untimed records" in output, "Print aggregate scope")
+                    print("PASS: report " + export_format)
+                upload(400, "invalid report format", fixture(), fields=[("csrf", csrf), ("report_format", "pdf")])
+                upload(400, "non-scalar report format", fixture(), fields=[("csrf", csrf), ("report_format[]", "json")])
+                upload(403, "report missing CSRF", fixture(), fields=[("report_format", "json")])
                 upload(403, "missing CSRF", fixture(), fields=[])
                 upload(403, "wrong CSRF", fixture(), fields=[("csrf", "invalid")])
                 upload(403, "non-scalar CSRF", fixture(), fields=[("csrf[]", csrf)])

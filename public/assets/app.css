@@ -111,3 +111,6 @@ button.inspector-preset { display:inline-block; margin:4px; padding:3px 7px; fon
 .anomaly-evidence { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:5px; margin:8px 0; }
 .anomaly-evidence dd { margin:0; overflow-wrap:anywhere; font-size:12px; }
 @media (max-width:720px) { .anomaly-grid { grid-template-columns:1fr; } }
+
+.report-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.capture-hash { overflow-wrap:anywhere; }
