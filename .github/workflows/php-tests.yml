@@ -13,6 +13,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '${{ matrix.php }}'
+          extensions: pdo_sqlite
       - name: Syntax check
         run: find public src tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: PCAP parser smoke checks
@@ -41,5 +42,11 @@ jobs:
         run: php tests/anomaly_rules.php
       - name: M11 report exports regression checks
         run: php tests/report_exports.php
-      - name: M01/M03/M04/M05/M06/M07/M08/M09/M10/M11 local HTTP integration checks
+      - name: M12 resource and backend regression checks
+        run: php -d memory_limit=128M tests/processing_limits.php
+      - name: M12 bounded memory benchmark
+        run: php -d memory_limit=128M tests/large_capture_benchmark.php memory
+      - name: M12 SQLite benchmark
+        run: php -d memory_limit=128M tests/large_capture_benchmark.php sqlite
+      - name: M01/M03/M04/M05/M06/M07/M08/M09/M10/M11/M12 local HTTP integration checks
         run: python3 tests/http_upload.py

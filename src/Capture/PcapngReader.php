@@ -13,7 +13,7 @@ final class PcapngReader
     private const MAX_INTERFACES = 1024;
     private const MAX_SECTIONS = 1024;
 
-    public function read(string $path, callable $visit): array
+    public function read(string $path, callable $visit, ?callable $checkpoint=null): array
     {
         if (PHP_INT_SIZE < 8 || str_contains($path, '://') || !is_file($path)) {
             throw new RuntimeException('A regular local file and 64-bit PHP are required.');
@@ -33,6 +33,7 @@ final class PcapngReader
         $sectionEnd = null;
         try {
             while (($head = self::readExact($fp, 8, true)) !== null) {
+                if ($checkpoint!==null) $checkpoint();
                 if (++$blocks > self::MAX_BLOCKS) {
                     throw new RuntimeException('PCAPNG block limit reached.');
                 }

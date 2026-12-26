@@ -162,7 +162,7 @@
 
 **Deliverables:** Bounded memory, SQLite option, progress, cancellation and cleanup.
 
-**Acceptance:** Stress tests remain within documented resource caps.
+**Acceptance:** Both memory and optional SQLite aggregate backends reconcile and pass stress tests within documented ceilings, with cooperative cancellation and temporary cleanup. Synthetic acceptance pending.
 
 - [ ] Functional implementation
 - [ ] Unit/integration tests

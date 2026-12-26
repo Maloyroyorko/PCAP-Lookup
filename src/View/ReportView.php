@@ -30,6 +30,7 @@ final class ReportView
             </dl>
         </section>
         <section><h2>Capture totals</h2>
+            <p>Processing backend: <?= self::e($report['processing']['backend']) ?> · <?= number_format($report['processing']['packets_processed']) ?> records processed</p>
             <?php self::volumeTable([['label'=>'All records']+$report['totals'],['label'=>'Grouped IP records']+$report['ip_summary']['grouped'],['label'=>'Unassigned IP records']+$report['ip_summary']['unassigned']]); ?>
             <p><?= number_format($report['ip_summary']['endpoint_count']) ?> IP endpoints · <?= number_format($report['ip_summary']['ip_pair_count']) ?> IP pairs · <?= number_format($report['ip_summary']['conversation_group_count']) ?> conversation groups</p>
             <p><?= number_format($report['header_counts']['vlan_packets']) ?> VLAN-tagged packets · <?= number_format($report['header_counts']['fragmented_packets']) ?> fragmented packets</p>

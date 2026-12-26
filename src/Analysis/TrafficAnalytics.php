@@ -10,7 +10,7 @@ final class TrafficAnalytics
 {
     public const MAX_BUCKETS = 120;
     public const TOP_LIMIT = 10;
-    private const PORT_LIMIT = 10000;
+    public function __construct(private readonly int $portLimit=10000) {}
     private const ZERO = ['packets'=>0,'bytes'=>0,'wire_bytes'=>0];
 
     private int $width = 1;
@@ -62,7 +62,7 @@ final class TrafficAnalytics
             && isset($decoded['src'], $decoded['dst'], $decoded['sport'], $decoded['dport'])
             && is_int($decoded['dport']) && $decoded['dport'] >= 0 && $decoded['dport'] <= 65535) {
             $key = $protocol . ' ' . $decoded['dport'];
-            if (!isset($this->ports[$key]) && count($this->ports) >= self::PORT_LIMIT) {
+            if (!isset($this->ports[$key]) && count($this->ports) >= $this->portLimit) {
                 throw new RuntimeException('Traffic port group limit exceeded.');
             }
             $this->ports[$key] ??= self::ZERO;

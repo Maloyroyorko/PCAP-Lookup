@@ -69,6 +69,12 @@ final class ReportBuilder
                 'sections'=>$meta['sections']??null,'interfaces'=>isset($meta['interfaces'])?count($meta['interfaces']):null,
             ],
             'totals'=>$total,
+            'processing'=>[
+                'backend'=>$data['processing']['backend'],
+                'limits'=>array_intersect_key($data['processing']['limits'],array_flip(['file_bytes','packets','groups','seconds'])),
+                'packets_processed'=>$data['processing']['packets_processed'],
+                'captured_bytes_processed'=>$data['processing']['captured_bytes_processed'],
+            ],
             'ip_summary'=>[
                 'endpoint_count'=>count($data['endpoints']), 'ip_pair_count'=>count($data['ip_pairs']),
                 'conversation_group_count'=>count($data['conversations']),

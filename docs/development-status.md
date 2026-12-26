@@ -18,7 +18,8 @@
 | M09 — Packet inspector and search | Implemented; automated acceptance passed; PR review pending | Exact filters, bounded pages, capture-relative evidence; 69 assertions per PHP version. |
 | M10 — Explainable anomaly rules | Implemented; automated acceptance passed; PR review pending | Five configurable aggregate indicators; 59 assertions per PHP version. |
 | M11 — Reports and exports | Implemented; automated acceptance passed; PR review pending | Aggregate JSON, typed CSV and printable HTML; SHA-256; 46 assertions per PHP version. |
-| M12–M14 | Not started | See roadmap |
+| M12 — Large-capture processing | Implemented; CI pending | Configurable stricter limits, optional temporary SQLite, progress/cancellation callbacks and stress fixtures. |
+| M13–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
 
@@ -113,6 +114,10 @@
 - Synthetic tests cover actual capture hash, output parity, signed timestamp extremes, formula-like string escaping, raw/filename exclusion and inconsistent aggregate rejection. HTTP checks JSON/CSV content types and attachments, PCAPNG untimed evidence, printable HTML, invalid/non-scalar format, CSRF and upload cleanup.
 - Browser PDF printing is client-side; visual page layout and PDF rendering remain unverified. Real-world captures and human review remain pending. Issue #12 and draft PR #16 remain open.
 
+## M12 verification
+
+- Resource controls, optional aggregate backend and stress benchmarks implemented; synthetic acceptance pending on CI. Issue #13 remains open.
+
 ## Earlier alpha verification
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
@@ -146,3 +151,5 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 - [M10 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/11)
 
 - [M11 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/12)
+
+- [M12 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/13)

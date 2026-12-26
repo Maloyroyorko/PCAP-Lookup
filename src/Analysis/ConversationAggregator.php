@@ -5,6 +5,9 @@ namespace PcapLookup\Analysis;
 
 use RuntimeException;
 
+require_once __DIR__.'/ProcessingOptions.php';
+require_once __DIR__.'/AggregateStore.php';
+
 /** Capture-local observed IP pairs and endpoint groups; not inferred sessions. */
 final class ConversationAggregator
 {
@@ -13,10 +16,15 @@ final class ConversationAggregator
     private array $flows = [];
     private array $totals = ['packets'=>0,'bytes'=>0,'wire_bytes'=>0];
 
-    public function __construct(private readonly int $limit = 10000)
+    private readonly AggregateStore $store;
+
+    public function __construct(private readonly int $limit = 10000, ?AggregateStore $store = null)
     {
         if ($limit < 1 || $limit > 10000) throw new RuntimeException('Invalid conversation group limit.');
+        $this->store=$store??new MemoryAggregateStore();
     }
+
+    public function close(): void { $this->store->close(); }
 
     /** Consume decoded header observations and capture-record metadata; no payload access. */
     public function observe(array $d, int $captured, int $wire, ?int $timestampNs): void
@@ -53,37 +61,40 @@ final class ConversationAggregator
         // IPv6 with ports is bracketed, so portless IPv6 and socket labels cannot collide.
         $flowKey = $a.' | '.$b.' | '.$protocol;
 
-        $newHosts = (int) !isset($this->hosts[$srcHost])
-            + (int) ($srcHost !== $dstHost && !isset($this->hosts[$dstHost]));
-        if (count($this->hosts)+$newHosts > $this->limit) throw new RuntimeException('IP endpoint group limit exceeded.');
-        if (!isset($this->pairs[$pairKey]) && count($this->pairs) >= $this->limit) throw new RuntimeException('IP pair group limit exceeded.');
-        if (!isset($this->flows[$flowKey]) && count($this->flows) >= $this->limit) throw new RuntimeException('Conversation group limit exceeded.');
+        $srcRow=$this->store->get('hosts',$srcHost);
+        $dstRow=$srcHost===$dstHost?$srcRow:$this->store->get('hosts',$dstHost);
+        $pair=$this->store->get('pairs',$pairKey);
+        $flow=$this->store->get('flows',$flowKey);
+        $newSrc=$srcRow===null; $newDst=$dstRow===null;
+        $newPair=$pair===null; $newFlow=$flow===null;
+        $newHosts=(int)$newSrc+(int)($srcHost!==$dstHost && $newDst);
+        if ($this->store->count('hosts')+$newHosts>$this->limit) throw new RuntimeException('IP endpoint group limit exceeded.');
+        if ($newPair && $this->store->count('pairs') >= $this->limit) throw new RuntimeException('IP pair group limit exceeded.');
+        if ($newFlow && $this->store->count('flows') >= $this->limit) throw new RuntimeException('Conversation group limit exceeded.');
 
-        foreach ([$srcHost,$dstHost] as $host) {
-            if (!isset($this->hosts[$host])) $this->hosts[$host] = [
-                'ip'=>$host,'peers'=>0,'sent_packets'=>0,'received_packets'=>0,
-                'sent_bytes'=>0,'received_bytes'=>0,'sent_wire_bytes'=>0,'received_wire_bytes'=>0,
-                'self_packets'=>0,'first_ns'=>null,'last_ns'=>null,
-            ];
+        $srcRow??=self::host($srcHost);
+        $dstRow??=self::host($dstHost);
+        $pair??=self::group($pairA,$pairB);
+        $flow??=self::group($a,$b)+['protocol'=>$protocol,'port_scope'=>$ports?'ports':'ip-only'];
+        if ($newPair && $srcHost!==$dstHost) {
+            ++$srcRow['peers']; ++$dstRow['peers'];
         }
-        if (!isset($this->pairs[$pairKey])) {
-            $this->pairs[$pairKey] = self::group($pairA,$pairB);
-            if ($srcHost !== $dstHost) {
-                ++$this->hosts[$srcHost]['peers'];
-                ++$this->hosts[$dstHost]['peers'];
-            }
+        self::direction($srcRow,'sent',$captured,$wire);
+        self::bounds($srcRow,$timestampNs);
+        if ($srcHost===$dstHost) {
+            self::direction($srcRow,'received',$captured,$wire);
+            ++$srcRow['self_packets'];
+            $this->store->set('hosts',$srcHost,$srcRow,$newSrc);
+        } else {
+            self::direction($dstRow,'received',$captured,$wire);
+            self::bounds($dstRow,$timestampNs);
+            $this->store->set('hosts',$srcHost,$srcRow,$newSrc);
+            $this->store->set('hosts',$dstHost,$dstRow,$newDst);
         }
-        if (!isset($this->flows[$flowKey])) {
-            $this->flows[$flowKey] = self::group($a,$b) + ['protocol'=>$protocol,'port_scope'=>$ports?'ports':'ip-only'];
-        }
-
-        self::direction($this->hosts[$srcHost],'sent',$captured,$wire);
-        self::direction($this->hosts[$dstHost],'received',$captured,$wire);
-        if ($srcHost === $dstHost) ++$this->hosts[$srcHost]['self_packets'];
-        self::bounds($this->hosts[$srcHost],$timestampNs);
-        self::bounds($this->hosts[$dstHost],$timestampNs);
-        self::add($this->pairs[$pairKey],$ipOrder,$captured,$wire,$timestampNs);
-        self::add($this->flows[$flowKey],$order,$captured,$wire,$timestampNs);
+        self::add($pair,$ipOrder,$captured,$wire,$timestampNs);
+        self::add($flow,$order,$captured,$wire,$timestampNs);
+        $this->store->set('pairs',$pairKey,$pair,$newPair);
+        $this->store->set('flows',$flowKey,$flow,$newFlow);
         ++$this->totals['packets'];
         $this->totals['bytes'] += $captured;
         $this->totals['wire_bytes'] += $wire;
@@ -91,6 +102,9 @@ final class ConversationAggregator
 
     public function summary(): array
     {
+        $this->hosts=$this->store->rows('hosts');
+        $this->pairs=$this->store->rows('pairs');
+        $this->flows=$this->store->rows('flows');
         // Repository limit bounds all three maps. Sort by observed volume, then key for ties.
         uksort($this->hosts,fn($a,$b)=>(
             $this->hosts[$b]['sent_packets']+$this->hosts[$b]['received_packets']-$this->hosts[$b]['self_packets']
@@ -126,6 +140,15 @@ final class ConversationAggregator
     {
         if ($port === null) return $ip;
         return (str_contains($ip,':') ? '['.$ip.']' : $ip).':'.$port;
+    }
+
+    private static function host(string $host): array
+    {
+        return [
+            'ip'=>$host,'peers'=>0,'sent_packets'=>0,'received_packets'=>0,
+            'sent_bytes'=>0,'received_bytes'=>0,'sent_wire_bytes'=>0,'received_wire_bytes'=>0,
+            'self_packets'=>0,'first_ns'=>null,'last_ns'=>null,
+        ];
     }
 
     private static function group(string $a,string $b): array

@@ -16,7 +16,7 @@ final class PcapReader
     public const MAX_PACKET_BYTES = 262144;
     public const MAX_SNAPSHOT_BYTES = 16777216;
 
-    public function read(string $path, callable $visit): array
+    public function read(string $path, callable $visit, ?callable $checkpoint=null): array
     {
         if (PHP_INT_SIZE < 8) {
             throw new RuntimeException('A 64-bit PHP runtime is required.');
@@ -58,6 +58,7 @@ final class PcapReader
             $count = 0;
             $offset = 24;
             while (true) {
+                if ($checkpoint!==null) $checkpoint();
                 $header = self::readExact($stream, 16, 'Packet header at byte ' . $offset, true);
                 if ($header === null) {
                     break;

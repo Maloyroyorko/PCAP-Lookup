@@ -6,6 +6,7 @@ use PcapLookup\View\TrafficDashboard;
 use PcapLookup\View\InspectorView;
 use PcapLookup\View\AnomalyView;
 use PcapLookup\View\ReportView;
+use PcapLookup\View\ProcessingView;
 
 require dirname(__DIR__) . '/src/Analyzer.php';
 require dirname(__DIR__) . '/src/Http/UploadController.php';
@@ -13,6 +14,7 @@ require dirname(__DIR__) . '/src/View/TrafficDashboard.php';
 require dirname(__DIR__) . '/src/View/InspectorView.php';
 require dirname(__DIR__) . '/src/View/AnomalyView.php';
 require dirname(__DIR__) . '/src/View/ReportView.php';
+require dirname(__DIR__) . '/src/View/ProcessingView.php';
 
 ini_set('display_errors', '0');
 ini_set('session.use_strict_mode', '1');
@@ -139,6 +141,7 @@ function renderRows(array $rows): void
             <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
             <?php InspectorView::fields($data['inspector']['filters']??[]); ?>
             <?php AnomalyView::fields($data['anomalies']['thresholds']??[]); ?>
+            <?php ProcessingView::fields($data['processing']??[]); ?>
             <label for="capture">Choose capture file</label>
             <div class="form-row">
                 <input required id="capture" name="capture" type="file" accept=".pcap,.cap,.pcapng">
@@ -164,6 +167,7 @@ function renderRows(array $rows): void
             <div><small>Observed IP endpoints</small><strong><?= number_format(count($data['endpoints'])) ?></strong></div>
         </section>
         <p class="meta capture-hash">SHA-256: <code><?= escape($data['capture_identity']['sha256']) ?></code> · File bytes: <?= number_format($data['capture_identity']['file_bytes']) ?></p>
+        <?php ProcessingView::summary($data['processing']); ?>
         <?php TrafficDashboard::render($data['analytics']); ?>
         <?php AnomalyView::render($data['anomalies']); ?>
         <?php InspectorView::render($data['inspector']); ?>

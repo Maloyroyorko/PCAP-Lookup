@@ -6,6 +6,7 @@ namespace PcapLookup\Http;
 use PcapLookup\Analyzer;
 use PcapLookup\Analysis\InspectorQuery;
 use PcapLookup\Analysis\AnomalyThresholds;
+use PcapLookup\Analysis\ProcessingOptions;
 use PcapLookup\Report\ReportBuilder;
 use PcapLookup\Report\ReportWriter;
 
@@ -89,7 +90,10 @@ final class UploadController
             }
             $query = InspectorQuery::fromInput($post);
             $thresholds = AnomalyThresholds::fromInput($post);
-            $data = (new Analyzer())->analyze($path,$format==='dashboard'?$query:null,$thresholds);
+            $options=ProcessingOptions::fromInput($post);
+            if ($size>$options->limits['file_bytes']) return $this->result(413,'Capture exceeds the configured byte limit.');
+            if ($options->backend==='sqlite' && !ProcessingOptions::sqliteAvailable()) return $this->result(422,'PDO SQLite is not installed. Select memory processing.');
+            $data = (new Analyzer())->analyze($path,$format==='dashboard'?$query:null,$thresholds,$options);
             $sha = hash_file('sha256',$path);
             if ($sha===false) throw new RuntimeException('Could not hash capture.');
             $data['capture_identity']=['sha256'=>$sha,'file_bytes'=>$size];
@@ -100,7 +104,7 @@ final class UploadController
             };
             return $this->result(200) + ['report_format'=>$format,'report'=>$report,'report_body'=>$body];
         } catch (InvalidArgumentException $exception) {
-            return $this->result(400, 'Invalid packet inspector filters or anomaly thresholds. Use the ranges shown on the form.');
+            return $this->result(400, 'Invalid filters, thresholds or processing settings. Use the ranges shown on the form.');
         } catch (RuntimeException $exception) {
             // Do not expose exception details, local paths or packet-derived content.
             return $this->result(422, 'The capture is malformed, incomplete, or exceeds an analysis limit.');
