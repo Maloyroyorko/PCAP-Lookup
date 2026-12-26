@@ -1,0 +1,55 @@
+name: PHP checks
+on:
+  push:
+  pull_request:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        php: ['8.2','8.3','8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '${{ matrix.php }}'
+          extensions: pdo_sqlite
+      - name: Syntax check
+        run: find public src tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: PCAP parser smoke checks
+        run: php tests/smoke.php
+      - name: M02 classic PCAP regression checks
+        run: php tests/pcap_reader.php
+      - name: M03 PCAPNG regression checks
+        run: php tests/pcapng_reader.php
+      - name: M04 link and network regression checks
+        run: php tests/link_network_decoder.php
+      - name: M05 transport regression checks
+        run: php tests/transport_decoder.php
+      - name: M06 conversation regression checks
+        run: php -d memory_limit=128M tests/conversation_engine.php
+      - name: M07 application classification regression checks
+        run: php tests/application_classifier.php
+      - name: M08 traffic analytics regression checks
+        run: php tests/traffic_analytics.php
+      - name: M08 metric switch tests
+        run: node tests/analytics_ui.js
+      - name: M09 packet inspector regression checks
+        run: php -d memory_limit=128M tests/packet_inspector.php
+      - name: M09 inspector UI controls
+        run: node tests/inspector_ui.js
+      - name: M10 anomaly rules regression checks
+        run: php tests/anomaly_rules.php
+      - name: M11 report exports regression checks
+        run: php tests/report_exports.php
+      - name: M12 resource and backend regression checks
+        run: php -d memory_limit=128M tests/processing_limits.php
+      - name: M12 bounded memory benchmark
+        run: php -d memory_limit=128M tests/large_capture_benchmark.php memory
+      - name: M12 SQLite benchmark
+        run: php -d memory_limit=128M tests/large_capture_benchmark.php sqlite
+      - name: M13 security regression checks
+        run: php -d memory_limit=128M tests/security_regression.php
+      - name: M01–M13 local HTTP integration checks
+        run: python3 tests/http_upload.py
