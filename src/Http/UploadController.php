@@ -5,6 +5,7 @@ namespace PcapLookup\Http;
 
 use PcapLookup\Analyzer;
 use PcapLookup\Analysis\InspectorQuery;
+use PcapLookup\Analysis\AnomalyThresholds;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -77,10 +78,11 @@ final class UploadController
                 return $this->result(415, 'Only classic PCAP and PCAPNG captures are supported.');
             }
             $query = InspectorQuery::fromInput($post);
-            $data = (new Analyzer())->analyze($path,$query);
+            $thresholds = AnomalyThresholds::fromInput($post);
+            $data = (new Analyzer())->analyze($path,$query,$thresholds);
             return $this->result(200, '', $data);
         } catch (InvalidArgumentException $exception) {
-            return $this->result(400, 'Invalid packet inspector filters. Use numeric IPs, ports 0–65535, a protocol category and page 1–4000.');
+            return $this->result(400, 'Invalid packet inspector filters or anomaly thresholds. Use the ranges shown on the form.');
         } catch (RuntimeException $exception) {
             // Do not expose exception details, local paths or packet-derived content.
             return $this->result(422, 'The capture is malformed, incomplete, or exceeds an analysis limit.');

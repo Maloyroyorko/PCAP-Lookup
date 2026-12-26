@@ -95,3 +95,19 @@ button.inspector-preset { display:inline-block; margin:4px; padding:3px 7px; fon
 .inspector-details dd { margin:0; }
 @media (max-width:720px) { .inspector-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:390px) { .inspector-fields { grid-template-columns:1fr; } }
+
+/* M10: local threshold observations with exact evidence and caveats. */
+.anomaly-settings { border:1px solid var(--line); border-radius:8px; padding:12px; margin:16px 0; }
+.anomaly-settings summary, .anomaly-rule summary { cursor:pointer; font-weight:600; }
+.anomaly-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:16px; }
+.anomaly-rule { border:1px solid var(--line); border-radius:8px; padding:14px; min-width:0; }
+.anomaly-title { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center; }
+.anomaly-title h3 { font-size:15px; margin:0; }
+.anomaly-status { border:1px solid var(--line); border-radius:5px; padding:3px 7px; font-size:12px; }
+.anomaly-status[data-status="threshold_met"] { font-weight:700; border-color:var(--text); }
+.anomaly-measures { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.anomaly-measures dt,.anomaly-evidence dt { color:var(--muted); font-size:12px; }
+.anomaly-measures dd { margin:2px 0; font-size:16px; font-weight:700; overflow-wrap:anywhere; }
+.anomaly-evidence { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:5px; margin:8px 0; }
+.anomaly-evidence dd { margin:0; overflow-wrap:anywhere; font-size:12px; }
+@media (max-width:720px) { .anomaly-grid { grid-template-columns:1fr; } }

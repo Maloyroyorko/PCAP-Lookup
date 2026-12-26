@@ -16,7 +16,8 @@
 | M07 — Application metadata | Implemented; automated acceptance passed; PR review pending | Packet-local DNS, HTTP/1, TLS signatures and separate port hints; 267 assertions per PHP version. |
 | M08 — Traffic analytics dashboard | Implemented; automated acceptance passed; PR review pending | Bounded UTC buckets, reconciled distributions, local metric switch; 233 assertions per PHP version. |
 | M09 — Packet inspector and search | Implemented; automated acceptance passed; PR review pending | Exact filters, bounded pages, capture-relative evidence; 69 assertions per PHP version. |
-| M10–M14 | Not started | See roadmap |
+| M10 — Explainable anomaly rules | Implemented; CI pending | Five configurable capture-local indicators with evidence and interpretation limits. |
+| M11–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
 
@@ -97,6 +98,10 @@
 - Synthetic regressions exercise IPv4/IPv6 normalization, port zero, malformed/fragment exclusions, non-scalar and invalid filters, empty/out-of-range pages, full 200,000-record inspector scan with last page, exact record offsets and unchanged aggregates. HTTP verifies PCAPNG evidence, filtered results, invalid filters and temporary-file cleanup. JavaScript controls tested with DOM doubles.
 - Each new search/page requires re-selecting the capture and rescanning it; no server-side persistent capture/index or browser storage of packet records. Real-world performance and manual browser review remain pending. Issue #10 and draft PR #16 remain open.
 
+## M10 verification
+
+- Five fixed aggregate threshold observations implemented; synthetic acceptance pending on CI. Issue #11 remains open.
+
 ## Earlier alpha verification
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
@@ -126,3 +131,5 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 - [M08 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/9)
 
 - [M09 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/10)
+
+- [M10 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/11)

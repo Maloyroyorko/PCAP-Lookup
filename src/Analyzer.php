@@ -8,6 +8,8 @@ use PcapLookup\Analysis\ConversationAggregator;
 use PcapLookup\Analysis\TrafficAnalytics;
 use PcapLookup\Analysis\InspectorQuery;
 use PcapLookup\Analysis\PacketInspector;
+use PcapLookup\Analysis\AnomalyThresholds;
+use PcapLookup\Analysis\AnomalyRules;
 
 require_once __DIR__ . '/Capture/PcapReader.php';
 require_once __DIR__ . '/Capture/PcapngReader.php';
@@ -18,10 +20,12 @@ require_once __DIR__ . '/Analysis/ConversationAggregator.php';
 require_once __DIR__ . '/Analysis/TrafficAnalytics.php';
 require_once __DIR__ . '/Analysis/InspectorQuery.php';
 require_once __DIR__ . '/Analysis/PacketInspector.php';
+require_once __DIR__ . '/Analysis/AnomalyThresholds.php';
+require_once __DIR__ . '/Analysis/AnomalyRules.php';
 
 /** Basic IPv4/IPv6, TCP/UDP, ICMP, and ARP traffic statistics. */
 final class Analyzer {
-    public function analyze(string $file, ?InspectorQuery $query = null): array {
+    public function analyze(string $file, ?InspectorQuery $query = null, ?AnomalyThresholds $thresholds = null): array {
         $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'start_ns'=>null,'end_ns'=>null,'warnings'=>[],'decode_statuses'=>[],'fragmented_packets'=>0,'vlan_packets'=>0,'transport_statuses'=>[],'transport_stats'=>[],'tcp_flags'=>[],'icmp_types'=>[],'application_basis'=>[],'application_observed'=>[],'application_hints'=>[],'application_kinds'=>[]];
         if (str_contains($file, '://') || !is_file($file)) throw new RuntimeException('Local file required.');
         $magic = @file_get_contents($file, false, null, 0, 4);
@@ -56,6 +60,7 @@ final class Analyzer {
         $out=array_replace($out,$conversations->summary());
         $out['unassigned_ip_totals']=['packets'=>$out['packets']-$out['conversation_totals']['packets'],'bytes'=>$out['bytes']-$out['conversation_totals']['bytes'],'wire_bytes'=>$out['wire_bytes']-$out['conversation_totals']['wire_bytes']];
         $out['analytics']=$analytics->summary($out);
+        $out['anomalies']=AnomalyRules::evaluate($out,$thresholds??AnomalyThresholds::fromInput());
         if ($inspector !== null) $out['inspector']=$inspector->summary();
         $out['metadata']=$meta;
         $links = $meta['link_types'] ?? [$meta['link_type']];

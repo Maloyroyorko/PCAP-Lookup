@@ -136,7 +136,7 @@
 
 **Deliverables:** Rule-based resets, burst traffic, port spread and abnormal ratios.
 
-**Acceptance:** Reproducible evidence and clear false-positive cautions.
+**Acceptance:** Reproducible aggregate threshold evidence, insufficient-data handling and clear false-positive cautions. Synthetic acceptance pending.
 
 - [ ] Functional implementation
 - [ ] Unit/integration tests
