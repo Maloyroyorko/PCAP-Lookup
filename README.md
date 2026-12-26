@@ -4,7 +4,7 @@
 
 **Creator:** Maloy Roy Orko | Web Security Insights
 
-> **Status:** Alpha on the development branch. M01–M08 implementation and synthetic acceptance checks have passed; draft PR #16 awaits review. The full analyzer and production deployment are not complete. See [development status](docs/development-status.md).
+> **Status:** Alpha on the development branch. M01–M09 implementation and synthetic acceptance checks have passed; draft PR #16 awaits review. The full analyzer and production deployment are not complete. See [development status](docs/development-status.md).
 
 ## Goals
 
@@ -18,7 +18,7 @@ Raw PHP 8.2+ backend, HTML/CSS/vanilla JavaScript, no mandatory runtime framewor
 
     php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S 127.0.0.1:8080 -t public
 
-Open http://127.0.0.1:8080 and upload a classic PCAP 2.4 or PCAPNG 1.0 capture (up to 16 MiB). The alpha includes Ethernet/VLAN, Linux cooked v1/v2, loopback, raw IP, ARP and bounded IPv4/IPv6 header decoding, with no fragment reassembly, alongside bounded TCP/UDP/ICMP/ICMPv6 header analysis and observed transport statistics, canonical bidirectional IP pairs and endpoint groups with directional counts, bytes and time bounds. The M07 implementation adds packet-local DNS, HTTP/1 and TLS ClientHello signature counts, clearly separated from unverified port hints; no sensitive content extraction or reassembly. M07 synthetic acceptance passed. M08 adds local traffic analytics charts with bounded UTC timeline buckets, protocol and destination port distributions, and top IP senders/receivers. M08 synthetic acceptance passed. M09 adds exact bidirectional packet-header filters, bounded 50-record pages and capture-relative evidence. Re-select the same capture for each search or page; no persistent capture storage. M09 acceptance is pending. For current limitations and tests see [setup](docs/install.md).
+Open http://127.0.0.1:8080 and upload a classic PCAP 2.4 or PCAPNG 1.0 capture (up to 16 MiB). The alpha includes Ethernet/VLAN, Linux cooked v1/v2, loopback, raw IP, ARP and bounded IPv4/IPv6 header decoding, with no fragment reassembly, alongside bounded TCP/UDP/ICMP/ICMPv6 header analysis and observed transport statistics, canonical bidirectional IP pairs and endpoint groups with directional counts, bytes and time bounds. The M07 implementation adds packet-local DNS, HTTP/1 and TLS ClientHello signature counts, clearly separated from unverified port hints; no sensitive content extraction or reassembly. M07 synthetic acceptance passed. M08 adds local traffic analytics charts with bounded UTC timeline buckets, protocol and destination port distributions, and top IP senders/receivers. M08 synthetic acceptance passed. M09 adds exact bidirectional packet-header filters, bounded 50-record pages and capture-relative evidence. Re-select the same capture for each search or page; no persistent capture storage. M09 synthetic acceptance passed. For current limitations and tests see [setup](docs/install.md).
 
 ## Documentation
 

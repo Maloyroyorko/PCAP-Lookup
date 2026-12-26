@@ -15,7 +15,7 @@
 | M06 — IP conversations | Implemented; automated acceptance passed; PR review pending | Canonical direction, IP pairs, peer counts, observed times and production group cap regression; 171 assertions per PHP version. |
 | M07 — Application metadata | Implemented; automated acceptance passed; PR review pending | Packet-local DNS, HTTP/1, TLS signatures and separate port hints; 267 assertions per PHP version. |
 | M08 — Traffic analytics dashboard | Implemented; automated acceptance passed; PR review pending | Bounded UTC buckets, reconciled distributions, local metric switch; 233 assertions per PHP version. |
-| M09 — Packet inspector and search | Implemented; CI pending | Exact filters, bounded page selection and capture-relative evidence. |
+| M09 — Packet inspector and search | Implemented; automated acceptance passed; PR review pending | Exact filters, bounded pages, capture-relative evidence; 69 assertions per PHP version. |
 | M10–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
@@ -92,7 +92,10 @@
 
 ## M09 verification
 
-- Bounded metadata-only packet inspection, exact bidirectional filters, pagination and evidence linkage implemented. Synthetic acceptance pending on CI; issue #10 remains open.
+- Tested implementation commit `39741c3a9a71744eefe66b312c0632da4923b476`: [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51912529690) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51912536446) both **success**. PHP 8.2/8.3/8.4 each passed lint, smoke, 2,297 M02–M09 assertions (69 M09), Node controls and combined local HTTP integration.
+- Streaming exact bidirectional address/port/category/scope matching, count of all matches, bounded 50-row page selection and evidence number/offset/interface/timestamp. Explicit header metadata allowlist; no raw or sensitive-content extraction. Host/group filter presets preserve endpoint binding and port scope; page controls prepare filters without automatic submission.
+- Synthetic regressions exercise IPv4/IPv6 normalization, port zero, malformed/fragment exclusions, non-scalar and invalid filters, empty/out-of-range pages, full 200,000-record inspector scan with last page, exact record offsets and unchanged aggregates. HTTP verifies PCAPNG evidence, filtered results, invalid filters and temporary-file cleanup. JavaScript controls tested with DOM doubles.
+- Each new search/page requires re-selecting the capture and rescanning it; no server-side persistent capture/index or browser storage of packet records. Real-world performance and manual browser review remain pending. Issue #10 and draft PR #16 remain open.
 
 ## Earlier alpha verification
 

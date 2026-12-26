@@ -123,13 +123,14 @@
 
 **Deliverables:** Packet pagination, filters and drill-down from hosts and flows.
 
-**Acceptance:** Bounded streaming pages count all matches, cite capture-relative record numbers and offsets, and retain no payload or capture file. Synthetic acceptance pending.
+**Acceptance:** Bounded streaming pages count all matches, cite capture-relative record numbers and offsets, and retain no payload or capture file. 69 synthetic assertions per PHP version, plus Node and HTTP integration checks passed.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51912529690))
+- [ ] PR review (draft #16)
 
 ## M10 - Explainable anomaly rules
 
