@@ -16,7 +16,7 @@
 | M07 — Application metadata | Implemented; automated acceptance passed; PR review pending | Packet-local DNS, HTTP/1, TLS signatures and separate port hints; 267 assertions per PHP version. |
 | M08 — Traffic analytics dashboard | Implemented; automated acceptance passed; PR review pending | Bounded UTC buckets, reconciled distributions, local metric switch; 233 assertions per PHP version. |
 | M09 — Packet inspector and search | Implemented; automated acceptance passed; PR review pending | Exact filters, bounded pages, capture-relative evidence; 69 assertions per PHP version. |
-| M10 — Explainable anomaly rules | Implemented; CI pending | Five configurable capture-local indicators with evidence and interpretation limits. |
+| M10 — Explainable anomaly rules | Implemented; automated acceptance passed; PR review pending | Five configurable aggregate indicators; 59 assertions per PHP version. |
 | M11–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
@@ -100,7 +100,10 @@
 
 ## M10 verification
 
-- Five fixed aggregate threshold observations implemented; synthetic acceptance pending on CI. Issue #11 remains open.
+- Tested implementation commit `bd419859a0fd6d8092b2372c553df1f223b6d238`: [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51915665395) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51915670375) both **success**. PHP 8.2/8.3/8.4 each passed lint, smoke, 2,356 M02–M10 assertions (59 M10), Node controls and combined local HTTP integration.
+- Five fixed aggregate indicators (TCP reset share, peak UTC bucket share, decoded category concentration, numeric destination-port diversity and captured volume); validated request-local thresholds, exact inclusive comparisons, insufficient-data handling, evidence counts and explicit interpretation caveats. No external baseline, endpoint ranking, attack verdict or additional packet traversal.
+- Synthetic regressions cover defaults, overrides, exact boundary/rounding, invalid thresholds and inconsistent aggregates, empty/untimed/single-bucket captures, deterministic ties and actual classic capture decoding. HTTP checks rendered evidence, form state, invalid/non-scalar thresholds and upload cleanup.
+- Synthetic-only acceptance. Threshold defaults are illustrative and not calibrated to any real environment; operational validation and human review remain outstanding. Issue #11 and draft PR #16 remain open.
 
 ## Earlier alpha verification
 

@@ -136,13 +136,14 @@
 
 **Deliverables:** Rule-based resets, burst traffic, port spread and abnormal ratios.
 
-**Acceptance:** Reproducible aggregate threshold evidence, insufficient-data handling and clear false-positive cautions. Synthetic acceptance pending.
+**Acceptance:** Reproducible aggregate threshold evidence, insufficient-data handling and clear false-positive cautions. 59 synthetic assertions per PHP version, plus HTTP integration checks passed.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51915665395))
+- [ ] PR review (draft #16)
 
 ## M11 - Reports & exports
 
