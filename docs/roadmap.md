@@ -162,13 +162,14 @@
 
 **Deliverables:** Bounded memory, SQLite option, progress, cancellation and cleanup.
 
-**Acceptance:** Both memory and optional SQLite aggregate backends reconcile and pass stress tests within documented ceilings, with cooperative cancellation and temporary cleanup. Synthetic acceptance pending.
+**Acceptance:** Both memory and optional SQLite aggregate backends reconcile and pass stress tests within documented ceilings, with cooperative cancellation and temporary cleanup. 39 synthetic assertions per PHP version, both 200,000-record benchmarks and HTTP integration checks passed.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51922156190))
+- [ ] PR review (draft #16)
 
 ## M13 - Security regression testing
 

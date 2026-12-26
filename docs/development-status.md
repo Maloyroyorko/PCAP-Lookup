@@ -18,7 +18,7 @@
 | M09 — Packet inspector and search | Implemented; automated acceptance passed; PR review pending | Exact filters, bounded pages, capture-relative evidence; 69 assertions per PHP version. |
 | M10 — Explainable anomaly rules | Implemented; automated acceptance passed; PR review pending | Five configurable aggregate indicators; 59 assertions per PHP version. |
 | M11 — Reports and exports | Implemented; automated acceptance passed; PR review pending | Aggregate JSON, typed CSV and printable HTML; SHA-256; 46 assertions per PHP version. |
-| M12 — Large-capture processing | Implemented; CI pending | Configurable stricter limits, optional temporary SQLite, progress/cancellation callbacks and stress fixtures. |
+| M12 — Large-capture processing | Implemented; automated acceptance passed; PR review pending | 39 assertions per PHP version; both backends passed 200,000-record stress test. |
 | M13–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
@@ -116,7 +116,10 @@
 
 ## M12 verification
 
-- Resource controls, optional aggregate backend and stress benchmarks implemented; synthetic acceptance pending on CI. Issue #13 remains open.
+- Tested implementation commit `a15c37d7f688333600b5dcf99bbeb6e5ad467a60`: [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51922156190) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51922161622) both **success**. PHP 8.2/8.3/8.4 each passed lint, smoke, 2,441 M02–M12 assertions (39 M12), Node controls, both stress benchmarks and combined local HTTP integration.
+- Request-local stricter file, packet, group and deadline caps, optional ephemeral PDO SQLite aggregate rows in a private workspace, cooperative progress/cancellation callbacks, exact memory/SQLite summary equivalence, processing provenance and temporary cleanup on success, limit breach, cancellation and malformed input.
+- Both backends completed 200,000 records, 10,000 endpoints and 9,999 groups from an 11,200,024-byte synthetic capture in every matrix job. Across push/PR runs, memory: 10,633–16,844 ms, peak PHP allocation 56,623,104 bytes (54 MiB); SQLite: 15,320–24,958 ms, peak PHP allocation 75,497,472 bytes (72 MiB). All used a 128 MiB PHP memory limit and emitted 202 progress callbacks. Native allocation/RSS is not measured; SQLite had higher peak PHP allocation in these tests. The final bounded summary is materialized in either mode; no claim of unlimited capture scale or reduced RSS. Hard ceilings remain 16 MiB/200,000/10,000.
+- No live browser progress or background cancellation; callbacks are programmatic. Forced termination may leave temporary files. Real-world performance and human review pending. Issue #13 and draft PR #16 remain open.
 
 ## Earlier alpha verification
 
