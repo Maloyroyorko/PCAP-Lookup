@@ -17,7 +17,7 @@
 | M08 — Traffic analytics dashboard | Implemented; automated acceptance passed; PR review pending | Bounded UTC buckets, reconciled distributions, local metric switch; 233 assertions per PHP version. |
 | M09 — Packet inspector and search | Implemented; automated acceptance passed; PR review pending | Exact filters, bounded pages, capture-relative evidence; 69 assertions per PHP version. |
 | M10 — Explainable anomaly rules | Implemented; automated acceptance passed; PR review pending | Five configurable aggregate indicators; 59 assertions per PHP version. |
-| M11 — Reports and exports | Implemented; CI pending | Shared aggregate JSON, typed CSV and printable HTML; capture SHA-256. |
+| M11 — Reports and exports | Implemented; automated acceptance passed; PR review pending | Aggregate JSON, typed CSV and printable HTML; SHA-256; 46 assertions per PHP version. |
 | M12–M14 | Not started | See roadmap |
 
 ## M01 verification — 24 December 2026
@@ -108,7 +108,10 @@
 
 ## M11 verification
 
-- Shared bounded aggregate report projection and three output formats implemented; synthetic acceptance pending on CI. Issue #12 remains open.
+- Tested implementation commit `50a3e03b89a7814b3a27005af5352ca88d461db6`: [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51916379459) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51916385213) both **success**. PHP 8.2/8.3/8.4 each passed lint, smoke, 2,402 M02–M11 assertions (46 M11), Node controls and combined local HTTP integration.
+- One bounded versioned aggregate projection powers JSON, reversible typed long-form CSV and printable HTML with local print CSS (browser Save PDF). SHA-256 and file size identify private uploaded bytes; fixed attachment filenames, no-store headers, no retained captures, no per-packet rows or sensitive content/filename extraction. Exact nanosecond bounds use decimal strings; compact distributions, timeline and grouped/unassigned totals reconcile; fixed anomaly evidence and limitations included.
+- Synthetic tests cover actual capture hash, output parity, signed timestamp extremes, formula-like string escaping, raw/filename exclusion and inconsistent aggregate rejection. HTTP checks JSON/CSV content types and attachments, PCAPNG untimed evidence, printable HTML, invalid/non-scalar format, CSRF and upload cleanup.
+- Browser PDF printing is client-side; visual page layout and PDF rendering remain unverified. Real-world captures and human review remain pending. Issue #12 and draft PR #16 remain open.
 
 ## Earlier alpha verification
 

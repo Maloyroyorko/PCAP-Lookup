@@ -149,13 +149,14 @@
 
 **Deliverables:** CSV, JSON, print-ready PDF, SHA-256, capture limitations.
 
-**Acceptance:** Shared bounded aggregate report projection reproduces summaries and evidence; SHA-256, typed CSV formula handling, JSON and browser print-ready HTML verified. Synthetic acceptance pending.
+**Acceptance:** Shared bounded aggregate report projection reproduces summaries and evidence; SHA-256, typed CSV formula handling, JSON and browser print-ready HTML verified. 46 synthetic assertions per PHP version, plus HTTP integration checks passed.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51916379459))
+- [ ] PR review (draft #16)
 
 ## M12 - Large-capture processing
 
