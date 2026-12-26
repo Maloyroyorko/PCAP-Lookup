@@ -79,3 +79,19 @@ footer { border-top:1px solid var(--line); margin-top:36px; padding:22px 0; colo
 .analytics-table meter::-webkit-meter-optimum-value { background:var(--text); border-radius:3px; }
 .analytics-table meter::-moz-meter-bar { background:var(--text); border-radius:3px; }
 @media (max-width:900px) { .analytics-grid { grid-template-columns:1fr; } }
+
+/* M09: exact filters and bounded header-only records. */
+.inspector-filter { border:1px solid var(--line); border-radius:8px; padding:12px; margin:16px 0; }
+.inspector-filter summary, .inspector-table summary { cursor:pointer; font-weight:600; }
+.inspector-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.inspector-fields label { display:flex; flex-direction:column; gap:5px; margin:0; font-size:13px; min-width:0; }
+.inspector-fields input, .inspector-fields select { width:100%; min-width:0; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit; }
+.inspector-actions { display:flex; gap:8px; margin:12px 0; }
+button.inspector-preset { display:inline-block; margin:4px; padding:3px 7px; font-size:12px; }
+.inspector-table { min-width:850px; }
+.inspector-table td:last-child { text-align:left; min-width:190px; }
+.inspector-details { display:grid; grid-template-columns:1fr 1fr; gap:4px; font-size:12px; }
+.inspector-details dt { color:var(--muted); }
+.inspector-details dd { margin:0; }
+@media (max-width:720px) { .inspector-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:390px) { .inspector-fields { grid-template-columns:1fr; } }

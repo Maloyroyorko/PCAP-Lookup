@@ -33,5 +33,9 @@ jobs:
         run: php tests/traffic_analytics.php
       - name: M08 metric switch tests
         run: node tests/analytics_ui.js
-      - name: M01/M03/M04/M05/M06/M07/M08 local HTTP integration checks
+      - name: M09 packet inspector regression checks
+        run: php -d memory_limit=128M tests/packet_inspector.php
+      - name: M09 inspector UI controls
+        run: node tests/inspector_ui.js
+      - name: M01/M03/M04/M05/M06/M07/M08/M09 local HTTP integration checks
         run: python3 tests/http_upload.py

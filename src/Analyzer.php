@@ -6,6 +6,8 @@ use PcapLookup\Decode\LinkDecoder;
 use PcapLookup\Decode\NetworkDecoder;
 use PcapLookup\Analysis\ConversationAggregator;
 use PcapLookup\Analysis\TrafficAnalytics;
+use PcapLookup\Analysis\InspectorQuery;
+use PcapLookup\Analysis\PacketInspector;
 
 require_once __DIR__ . '/Capture/PcapReader.php';
 require_once __DIR__ . '/Capture/PcapngReader.php';
@@ -14,17 +16,20 @@ require_once __DIR__ . '/Decode/TransportDecoder.php';
 require_once __DIR__ . '/Decode/NetworkDecoder.php';
 require_once __DIR__ . '/Analysis/ConversationAggregator.php';
 require_once __DIR__ . '/Analysis/TrafficAnalytics.php';
+require_once __DIR__ . '/Analysis/InspectorQuery.php';
+require_once __DIR__ . '/Analysis/PacketInspector.php';
 
 /** Basic IPv4/IPv6, TCP/UDP, ICMP, and ARP traffic statistics. */
 final class Analyzer {
-    public function analyze(string $file): array {
+    public function analyze(string $file, ?InspectorQuery $query = null): array {
         $out=['packets'=>0,'bytes'=>0,'wire_bytes'=>0,'protocols'=>[],'sources'=>[],'destinations'=>[],'conversations'=>[],'ports'=>[],'start'=>null,'end'=>null,'start_ns'=>null,'end_ns'=>null,'warnings'=>[],'decode_statuses'=>[],'fragmented_packets'=>0,'vlan_packets'=>0,'transport_statuses'=>[],'transport_stats'=>[],'tcp_flags'=>[],'icmp_types'=>[],'application_basis'=>[],'application_observed'=>[],'application_hints'=>[],'application_kinds'=>[]];
         if (str_contains($file, '://') || !is_file($file)) throw new RuntimeException('Local file required.');
         $magic = @file_get_contents($file, false, null, 0, 4);
         $reader = $magic === "\x0a\x0d\x0d\x0a" ? new PcapngReader() : new PcapReader();
         $conversations = new ConversationAggregator();
         $analytics = new TrafficAnalytics();
-        $meta=$reader->read($file, function(array $p) use (&$out,$conversations,$analytics): void {
+        $inspector = $query === null ? null : new PacketInspector($query);
+        $meta=$reader->read($file, function(array $p) use (&$out,$conversations,$analytics,$inspector): void {
             $out['packets']++; $out['bytes']+=$p['captured'];$out['wire_bytes']+=$p['wire'];
             if ($p['timestamp_ns'] !== null && ($out['start_ns'] === null || $p['timestamp_ns'] < $out['start_ns'])) {
                 $out['start_ns'] = $p['timestamp_ns'];
@@ -37,6 +42,7 @@ final class Analyzer {
             $d=self::decode($p['raw'],$p['link']);$proto=$d['protocol'];
             $out['protocols'][$proto]=($out['protocols'][$proto]??0)+1;
             $status=$d['decode_status'];
+            $inspector?->observe($p,$d);
             $out['decode_statuses'][$status]=($out['decode_statuses'][$status]??0)+1;
             if ($d['fragmented']??false) ++$out['fragmented_packets'];
             if (!empty($d['vlan_tags'])) ++$out['vlan_packets'];
@@ -50,6 +56,7 @@ final class Analyzer {
         $out=array_replace($out,$conversations->summary());
         $out['unassigned_ip_totals']=['packets'=>$out['packets']-$out['conversation_totals']['packets'],'bytes'=>$out['bytes']-$out['conversation_totals']['bytes'],'wire_bytes'=>$out['wire_bytes']-$out['conversation_totals']['wire_bytes']];
         $out['analytics']=$analytics->summary($out);
+        if ($inspector !== null) $out['inspector']=$inspector->summary();
         $out['metadata']=$meta;
         $links = $meta['link_types'] ?? [$meta['link_type']];
         if (array_diff($links, LinkDecoder::SUPPORTED)) $out['warnings'][]='Some link types cannot yet be decoded; totals include their frames.';

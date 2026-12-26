@@ -123,7 +123,7 @@
 
 **Deliverables:** Packet pagination, filters and drill-down from hosts and flows.
 
-**Acceptance:** Large captures remain usable and results cite packet evidence.
+**Acceptance:** Bounded streaming pages count all matches, cite capture-relative record numbers and offsets, and retain no payload or capture file. Synthetic acceptance pending.
 
 - [ ] Functional implementation
 - [ ] Unit/integration tests

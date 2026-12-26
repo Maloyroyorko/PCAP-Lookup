@@ -144,7 +144,7 @@ def run():
                 check("HttpOnly" in cookie and "SameSite=Strict" in cookie, "session cookie flags")
                 csrf = re.search(r'name="csrf" value="([a-f0-9]{64})"', html).group(1)
                 print("PASS: dashboard, security headers and session cookie")
-                for asset in ("assets/app.css", "assets/theme.js", "assets/analytics.js"):
+                for asset in ("assets/app.css", "assets/theme.js", "assets/analytics.js", "assets/inspector.js"):
                     check(request(asset)[0] == 200, "Asset unavailable: " + asset)
                 print("PASS: local CSS and theme JS assets")
                 def upload(expected, label, data=None, fields=None, file_field="capture", filename="synthetic.pcap", marker=None):
@@ -187,6 +187,15 @@ def run():
                 check("1970-01-01 00:00:03 UTC" in page and 'data-packets="0"' in page, "Zero-count interval")
                 check('data-packets="3" data-bytes="162" data-wire-bytes="162"' in page, "Distribution totals")
                 check('src="assets/analytics.js"' in page and 'id="analytics-metric"' in page, "Local metric control")
+                page = upload(200, "packet inspector PCAPNG", m08_fixture(), filename="synthetic.pcapng", marker="Packet inspector")
+                check("Matched 3 of 3 records" in page and "Offset 48" in page, "Record evidence")
+                check("Section / interface" in page and "0 / 0" in page, "Interface evidence")
+                page = upload(200, "packet inspector filtered", fixture(), fields=[("csrf", csrf), ("inspect_protocol", "UDP")], marker="Matched 0 of 1 records")
+                check("Capture summary" in page and "No records on this page" in page, "Empty filter results")
+                page = upload(200, "packet inspector exact endpoint", fixture(), fields=[("csrf", csrf), ("inspect_ip_a", "198.51.100.2"), ("inspect_port_a", "443")], marker="Matched 1 of 1 records")
+                check("Offset 24" in page and "198.51.100.2:443" in page and "data-inspect-preset" in page, "Inspector evidence and drill-down")
+                upload(400, "invalid packet filter", fixture(), fields=[("csrf", csrf), ("inspect_page", "4001")])
+                upload(400, "non-scalar packet filter", fixture(), fields=[("csrf", csrf), ("inspect_ip_a[]", "192.0.2.1")])
                 upload(403, "missing CSRF", fixture(), fields=[])
                 upload(403, "wrong CSRF", fixture(), fields=[("csrf", "invalid")])
                 upload(403, "non-scalar CSRF", fixture(), fields=[("csrf[]", csrf)])

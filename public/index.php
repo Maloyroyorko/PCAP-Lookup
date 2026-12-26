@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 use PcapLookup\Http\UploadController;
 use PcapLookup\View\TrafficDashboard;
+use PcapLookup\View\InspectorView;
 
 require dirname(__DIR__) . '/src/Analyzer.php';
 require dirname(__DIR__) . '/src/Http/UploadController.php';
 require dirname(__DIR__) . '/src/View/TrafficDashboard.php';
+require dirname(__DIR__) . '/src/View/InspectorView.php';
 
 ini_set('display_errors', '0');
 ini_set('session.use_strict_mode', '1');
@@ -73,6 +75,7 @@ function renderConversationRows(array $rows): void
     foreach (array_slice($rows,0,200,true) as $row) {
         echo '<tr><td>'.escape($row['endpoint_a']).' ⇄ '.escape($row['endpoint_b']);
         if (isset($row['protocol'])) echo ' · '.escape($row['protocol']).' ('.escape($row['port_scope']).')';
+        InspectorView::groupButton($row);
         echo '</td><td>'.escape(renderDirection($row,'a_to_b')).'</td><td>'.escape(renderDirection($row,'b_to_a')).'</td>';
         echo '<td>'.escape(renderDirection($row,'same_endpoint')).'</td>';
         echo '<td>'.escape(number_format($row['packets']).' / '.number_format($row['bytes']).' / '.number_format($row['wire_bytes'])).'</td>';
@@ -100,6 +103,7 @@ function renderRows(array $rows): void
     <link rel="stylesheet" href="assets/app.css">
     <script src="assets/theme.js" defer></script>
     <script src="assets/analytics.js" defer></script>
+    <script src="assets/inspector.js" defer></script>
 </head>
 <body>
 <main>
@@ -117,6 +121,7 @@ function renderRows(array $rows): void
         <p>PCAP / PCAPNG · 16 MiB maximum · No persistent capture storage</p>
         <form action="./" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf" value="<?= escape($csrf) ?>">
+            <?php InspectorView::fields($data['inspector']['filters']??[]); ?>
             <label for="capture">Choose capture file</label>
             <div class="form-row">
                 <input required id="capture" name="capture" type="file" accept=".pcap,.cap,.pcapng">
@@ -136,6 +141,7 @@ function renderRows(array $rows): void
             <div><small>Observed IP endpoints</small><strong><?= number_format(count($data['endpoints'])) ?></strong></div>
         </section>
         <?php TrafficDashboard::render($data['analytics']); ?>
+        <?php InspectorView::render($data['inspector']); ?>
         <p class="meta">Format: <?= escape($data['metadata']['format'] ?? 'PCAP') ?> · Link types: <?= escape(implode(', ', $data['metadata']['link_types'] ?? [$data['metadata']['link_type']])) ?> · First timestamp: <?= escape(formatTimestamp($data['start_ns'])) ?></p>
         <?php if (isset($data['metadata']['interfaces'])): ?>
             <section class="panel"><h2>Capture interfaces</h2>
@@ -182,7 +188,7 @@ function renderRows(array $rows): void
             <div class="scroll"><table><thead><tr><th>IP</th><th>Distinct peers</th><th>Sent</th><th>Received</th><th>Self packets</th><th>First / last timestamp</th></tr></thead><tbody>
                 <?php if (!$data['endpoints']): ?><tr><td colspan="6">No decoded IP endpoints.</td></tr><?php endif; ?>
                 <?php foreach (array_slice($data['endpoints'],0,200,true) as $host=>$row): ?>
-                <tr><td><?= escape($host) ?></td><td><?= number_format($row['peers']) ?></td><td><?= escape(renderDirection($row,'sent')) ?></td><td><?= escape(renderDirection($row,'received')) ?></td><td><?= number_format($row['self_packets']) ?></td><td><?= escape(formatTimestamp($row['first_ns'])) ?> – <?= escape(formatTimestamp($row['last_ns'])) ?></td></tr>
+                <tr><td><?= escape($host) ?> <?php InspectorView::hostButton($host); ?></td><td><?= number_format($row['peers']) ?></td><td><?= escape(renderDirection($row,'sent')) ?></td><td><?= escape(renderDirection($row,'received')) ?></td><td><?= number_format($row['self_packets']) ?></td><td><?= escape(formatTimestamp($row['first_ns'])) ?> – <?= escape(formatTimestamp($row['last_ns'])) ?></td></tr>
                 <?php endforeach; ?>
             </tbody></table></div>
         </section>

@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace PcapLookup\Http;
 
 use PcapLookup\Analyzer;
+use PcapLookup\Analysis\InspectorQuery;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
@@ -74,8 +76,11 @@ final class UploadController
             if (!in_array($magic, ['d4c3b2a1', 'a1b2c3d4', '4d3cb2a1', 'a1b23c4d', '0a0d0d0a'], true)) {
                 return $this->result(415, 'Only classic PCAP and PCAPNG captures are supported.');
             }
-            $data = (new Analyzer())->analyze($path);
+            $query = InspectorQuery::fromInput($post);
+            $data = (new Analyzer())->analyze($path,$query);
             return $this->result(200, '', $data);
+        } catch (InvalidArgumentException $exception) {
+            return $this->result(400, 'Invalid packet inspector filters. Use numeric IPs, ports 0–65535, a protocol category and page 1–4000.');
         } catch (RuntimeException $exception) {
             // Do not expose exception details, local paths or packet-derived content.
             return $this->result(422, 'The capture is malformed, incomplete, or exceeds an analysis limit.');
