@@ -1,4 +1,4 @@
-# Development status — 24 December 2026
+# Development status — release candidate
 
 **Creator:** Maloy Roy Orko | Web Security Insights
 
@@ -20,7 +20,7 @@
 | M11 — Reports and exports | Implemented; automated acceptance passed; PR review pending | Aggregate JSON, typed CSV and printable HTML; SHA-256; 46 assertions per PHP version. |
 | M12 — Large-capture processing | Implemented; automated acceptance passed; PR review pending | 39 assertions per PHP version; both backends passed 200,000-record stress test. |
 | M13 — Security regression testing | Implemented; automated acceptance passed; PR review pending | 379 assertions per PHP version and expanded HTTP integration; see CI evidence below. |
-| M14 — Release and deployment | Not started | See roadmap |
+| M14 — Release and deployment | Candidate implemented; automated acceptance passed; stable release gated | Linux/Windows clean-install CI passed; license and human review pending. |
 
 ## M01 verification — 24 December 2026
 
@@ -130,6 +130,14 @@
 - Restored setup guide from M12 implementation commit after finding the final M12 documentation commit had accidentally replaced it with a benchmark note. No parser or production settings changed.
 - These are deterministic synthetic regression and loopback HTTP tests, not unrestricted fuzzing, a browser security audit, third-party assessment or guarantee of vulnerability-free operation. No PHP runtime in local editing workspace; Python syntax checked locally and PHP verified via Actions. Real-world captures, deployment review and human PR acceptance remain pending. Issue #14 and draft PR #16 remain open.
 
+## M14 verification — release candidate
+
+- Tested candidate commit `9383b5fd075e18bfc0d49a06c4ba67dff1645472`: [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052252748) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052257813) both **success**, 18 jobs total. Six existing Linux PHP 8.2/8.3/8.4 regression jobs plus twelve fresh extracted-install jobs (Linux and Windows PHP 8.2/8.3/8.4 across push/PR). All twelve candidate logs confirm 63 allowlisted files, deterministic ZIP, SHA-256, 39 M12 processing assertions and full loopback HTTP acceptance. All twelve produced identical SHA-256 `e3a2c0650fbfabcaf0c139d9ae94a91aa972607598805068b54e0431cd10dd21` for that commit's archive. [Candidate CI artifact](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052252748/artifacts/17952827622) (14-day retention, not a GitHub Release).
+- Prepared version 1.0.0-rc.1, release notes, local Kali/Linux and Windows/XAMPP PHP CLI instructions, generated classic/PCAPNG examples, ZIP builder with fixed ordering/timestamps/permissions, checksum and clean-extraction acceptance. No real captures or private state packaged.
+- Initial CI runs [52052030493](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052030493) and [52052167087](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052167087) identified Windows temporary-path INI parsing and SQLite initialization failures. Normalized aggregate paths and resolved/quoted PHP configuration paths; added direct extracted-package processing tests. No tests were removed or weakened.
+- Windows tests use GitHub-hosted PHP CLI, not actual XAMPP Apache; Linux tests use Ubuntu, not Kali directly. No manual browser, real-world capture or deployment audit. No PHP runtime in editing workspace; Python syntax locally checked, execution verified in Actions. Checksums identify exact archive bytes and are not signatures. Documentation changes after the tested commit generate a different archive checksum.
+- M14 candidate engineering and automated acceptance passed. Stable publication remains blocked on license selection (M00), human review/merge of draft PR #16 and explicit release approval. Issue #15 remains open; no stable tag or GitHub Release created.
+
 ## Earlier alpha verification
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
@@ -167,3 +175,5 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 - [M12 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/13)
 
 - [M13 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/14)
+
+- [M14 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/15)

@@ -188,10 +188,11 @@
 
 **Deliverables:** XAMPP, Kali/Linux guides, fixtures, CI matrix and versioned package.
 
-**Acceptance:** Fresh installation and end-to-end acceptance verified.
+**Acceptance:** Release candidate clean extraction, reproducible checksum and end-to-end acceptance verified across Linux/Windows PHP 8.2/8.3/8.4. Stable publication gated.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests (existing integration suite)
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052252748))
+- [ ] Human review (draft #16), license selection and stable release approval

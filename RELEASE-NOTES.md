@@ -20,3 +20,9 @@ Candidate prepared for maintainer evaluation, not a stable public release. No li
 ## Verification and release gates
 
 See [development status](docs/development-status.md) for verified test evidence and [deployment](docs/deployment.md) for clean-install steps. Candidate CI tests do not replace manual browser/XAMPP validation, licensing approval, human PR review and approval to publish stable. Keep the release candidate on the feature branch until those gates are resolved.
+
+## Verified candidate implementation
+
+Tested candidate commit `9383b5fd075e18bfc0d49a06c4ba67dff1645472`: [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052252748) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052257813) both **success**, 18 jobs total. Six existing Linux PHP 8.2/8.3/8.4 regression jobs plus twelve fresh extracted-install jobs (Linux and Windows PHP 8.2/8.3/8.4 across push/PR). All twelve candidate logs confirm 63 allowlisted files, deterministic ZIP, SHA-256, 39 M12 processing assertions and full loopback HTTP acceptance. All twelve produced identical SHA-256 `e3a2c0650fbfabcaf0c139d9ae94a91aa972607598805068b54e0431cd10dd21` for that commit's archive. [Candidate CI artifact](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052252748/artifacts/17952827622) (14-day retention, not a GitHub Release).
+
+The checksum above is specific to the tested implementation commit; rebuilding after documentation changes produces a new checksum. CI artifacts are temporary and are not stable release publication.

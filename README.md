@@ -4,7 +4,7 @@
 
 **Creator:** Maloy Roy Orko | Web Security Insights
 
-> **Status:** v1.0.0-rc.1 preparation on the development branch. M01–M13 acceptance passed; M14 packaging is under verification. Stable release is gated on licensing and draft PR #16 review. See [development status](docs/development-status.md).
+> **Status:** v1.0.0-rc.1 candidate on the development branch. M01–M14 automated acceptance passed, including fresh extracted installations on Linux and Windows. Stable release is gated on licensing and draft PR #16 review. See [development status](docs/development-status.md).
 
 ## Goals
 
