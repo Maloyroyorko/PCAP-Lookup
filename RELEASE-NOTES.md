@@ -2,7 +2,7 @@
 
 **Maloy Roy Orko | Web Security Insights**
 
-Candidate prepared for maintainer evaluation, not a stable public release. No license has been selected. No tag, GitHub Release or stable deployment is authorized by this file.
+Candidate prepared for maintainer evaluation, not a stable public release. Licensed under the [MIT License](LICENSE). No tag, GitHub Release or stable deployment is authorized by this file.
 
 ## Included
 
@@ -19,7 +19,7 @@ Candidate prepared for maintainer evaluation, not a stable public release. No li
 
 ## Verification and release gates
 
-See [development status](docs/development-status.md) for verified test evidence and [deployment](docs/deployment.md) for clean-install steps. Candidate CI tests do not replace manual browser/XAMPP validation, licensing approval, human PR review and approval to publish stable. Keep the release candidate on the feature branch until those gates are resolved.
+See [development status](docs/development-status.md) for verified test evidence and [deployment](docs/deployment.md) for clean-install steps. Candidate CI tests do not replace manual browser/XAMPP validation, human PR review and approval to publish stable. Keep the release candidate on the feature branch until those gates are resolved.
 
 ## Verified candidate implementation
 

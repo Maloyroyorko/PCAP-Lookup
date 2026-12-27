@@ -11,8 +11,10 @@ from http_upload import fixture, ng_fixture
 
 FILES = (
     "CONTRIBUTING.md",
+    "LICENSE",
     "README.md",
     "RELEASE-NOTES.md",
+    "SECURITY.md",
     "VERSION",
     "docs/architecture.md",
     "docs/deployment.md",

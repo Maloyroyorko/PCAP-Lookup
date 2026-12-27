@@ -4,7 +4,7 @@
 
 **Creator:** Maloy Roy Orko | Web Security Insights
 
-> **Status:** v1.0.0-rc.1 candidate on the development branch. M01–M14 automated acceptance passed, including fresh extracted installations on Linux and Windows. Stable release is gated on licensing and draft PR #16 review. See [development status](docs/development-status.md).
+> **Status:** v1.0.0-rc.1 candidate on the development branch. M01–M14 automated acceptance passed, including fresh extracted installations on Linux and Windows. MIT license selected; stable release requires human PR #16 review, merge and explicit publication approval. See [development status](docs/development-status.md).
 
 ## Goals
 
@@ -29,6 +29,7 @@ Build the reproducible candidate ZIP and SHA-256 checksum using `python3 scripts
 - [Architecture](docs/architecture.md)
 - [Milestone plan](docs/roadmap.md)
 - [Security model](docs/security-model.md)
+- [Security policy](SECURITY.md)
 - [Contribution guide](CONTRIBUTING.md)
 
 ## Release phases
@@ -37,6 +38,6 @@ Alpha: M00–M06. Beta: M07–M11. Release preparation: M12–M14. Each mileston
 
 ## Licensing
 
-No license chosen yet. A LICENSE file will be added in M00 after the maintainer selects a license.
+Licensed under the [MIT License](LICENSE). Copyright (c) 2026 Maloy Roy Orko | Web Security Insights.
 
 © Maloy Roy Orko - Web Security Insights.

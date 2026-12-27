@@ -99,8 +99,8 @@ deployment or live network capture is performed.
 
 ## Before a stable release
 
-- Maintainer explicitly selects and adds the license (no license presently selected).
-- Review and approve draft PR #16, complete M00 foundation checks, and merge into main.
+- MIT license selected and included in the source and candidate package.
+- Review and approve PR #16, complete M00 foundation checks, and merge into main.
 - Verify CI on the intended release commit, review the platform guides and manually
   test the browser and XAMPP/Apache configuration if advertised.
 - Review real-world authorized capture accuracy and operational constraints.

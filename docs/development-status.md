@@ -6,7 +6,7 @@
 
 | Milestone | Status | Evidence |
 | --- | --- | --- |
-| M00 — Foundation | In progress | README, architecture, roadmap, security model, contribution guide and .gitignore committed on main; license choice and full conventions/CI baseline pending |
+| M00 — Foundation | Implemented; verification pending | MIT license, repository conventions, security policy, CI and packaging checks; human PR review pending. |
 | M01 — Secure upload/UI | Implemented; automated acceptance passed; PR review pending | UploadController, monochrome theme, bounded aggregation, local HTTP suite; see CI evidence below. |
 | M02 — Classic PCAP parser | Implemented; automated acceptance passed; PR review pending | Dedicated reader and 131 regression assertions per PHP version; see CI evidence below. |
 | M03 — PCAPNG | Implemented; automated acceptance passed; PR review pending | SHB/IDB/EPB/SPB, mixed sections/interfaces; 154 assertions per PHP version; see CI below. |
@@ -20,7 +20,7 @@
 | M11 — Reports and exports | Implemented; automated acceptance passed; PR review pending | Aggregate JSON, typed CSV and printable HTML; SHA-256; 46 assertions per PHP version. |
 | M12 — Large-capture processing | Implemented; automated acceptance passed; PR review pending | 39 assertions per PHP version; both backends passed 200,000-record stress test. |
 | M13 — Security regression testing | Implemented; automated acceptance passed; PR review pending | 379 assertions per PHP version and expanded HTTP integration; see CI evidence below. |
-| M14 — Release and deployment | Candidate implemented; automated acceptance passed; stable release gated | Linux/Windows clean-install CI passed; license and human review pending. |
+| M14 — Release and deployment | Candidate implemented; automated acceptance passed; stable release gated | Linux/Windows clean-install CI passed; MIT selected; human review and stable approval pending. |
 
 ## M01 verification — 24 December 2026
 
@@ -136,7 +136,7 @@
 - Prepared version 1.0.0-rc.1, release notes, local Kali/Linux and Windows/XAMPP PHP CLI instructions, generated classic/PCAPNG examples, ZIP builder with fixed ordering/timestamps/permissions, checksum and clean-extraction acceptance. No real captures or private state packaged.
 - Initial CI runs [52052030493](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052030493) and [52052167087](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052167087) identified Windows temporary-path INI parsing and SQLite initialization failures. Normalized aggregate paths and resolved/quoted PHP configuration paths; added direct extracted-package processing tests. No tests were removed or weakened.
 - Windows tests use GitHub-hosted PHP CLI, not actual XAMPP Apache; Linux tests use Ubuntu, not Kali directly. No manual browser, real-world capture or deployment audit. No PHP runtime in editing workspace; Python syntax locally checked, execution verified in Actions. Checksums identify exact archive bytes and are not signatures. Documentation changes after the tested commit generate a different archive checksum.
-- M14 candidate engineering and automated acceptance passed. Stable publication remains blocked on license selection (M00), human review/merge of draft PR #16 and explicit release approval. Issue #15 remains open; no stable tag or GitHub Release created.
+- M14 candidate engineering and automated acceptance passed. Stable publication was gated on license selection and human review. MIT licensing is now selected; human review, merge and explicit release approval remain pending. Issue #15 remains open; no stable tag or GitHub Release created.
 
 ## Earlier alpha verification
 

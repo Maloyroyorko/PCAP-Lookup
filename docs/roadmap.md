@@ -8,13 +8,14 @@
 
 **Deliverables:** Repository conventions, license decision, CI, documentation and security policy.
 
-**Acceptance:** README, source layout and test workflow bootstrapped.
+**Acceptance:** README, source layout, conventions, MIT license, security policy, test workflow and release-package preservation checks.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests and synthetic fixtures
+- [x] Malformed and negative tests (existing regression suites)
+- [x] Documentation
+- [ ] CI verification
+- [ ] Human PR review
 
 ## M01 - Secure upload & dashboard skeleton
 
@@ -22,11 +23,12 @@
 
 **Acceptance:** Valid capture accepted, malformed and oversized uploads rejected.
 
-- [ ] Functional implementation
-- [ ] Unit/integration tests
-- [ ] Malformed and negative tests
-- [ ] Documentation
-- [ ] CI passing and review
+- [x] Functional implementation
+- [x] Unit/integration tests
+- [x] Malformed and negative tests
+- [x] Documentation
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51546124457))
+- [ ] Human PR review
 
 ## M02 - Classic PCAP reader
 
@@ -195,4 +197,4 @@
 - [x] Malformed and negative tests (existing integration suite)
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052252748))
-- [ ] Human review (draft #16), license selection and stable release approval
+- [ ] Human review (PR #16) and stable release approval

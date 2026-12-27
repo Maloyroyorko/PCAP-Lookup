@@ -34,6 +34,14 @@ def run():
             # This archive was generated locally and every member matched the allowlist.
             z.extractall(extracted)
         fresh = extracted / prefix
+        require((fresh / "LICENSE").read_bytes() == files["LICENSE"],
+                "MIT license not preserved")
+        require(files["LICENSE"].startswith(b"MIT License\n") and
+                b"Copyright (c) 2026 Maloy Roy Orko | Web Security Insights" in files["LICENSE"],
+                "Expected MIT license and copyright notice")
+        require((fresh / "SECURITY.md").read_bytes() == files["SECURITY.md"],
+                "Security policy not preserved")
+        print("M00 foundation: MIT license and security policy preserved in candidate.")
         require(not (fresh / ".git").exists() and not (fresh / ".env").exists(),
                 "Private repository state in package")
         require((fresh / "examples/demo.pcap").read_bytes() == files["examples/demo.pcap"],
