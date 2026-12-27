@@ -1,0 +1,22 @@
+# PCAP Lookup v1.0.0-rc.1 — Release candidate
+
+**Maloy Roy Orko | Web Security Insights**
+
+Candidate prepared for maintainer evaluation, not a stable public release. No license has been selected. No tag, GitHub Release or stable deployment is authorized by this file.
+
+## Included
+
+- Raw PHP 8.2+ local browser dashboard and secure temporary upload workflow.
+- Streaming PCAP and PCAPNG, bounded link/network/transport header decoding and bidirectional IP conversations.
+- Packet-local application signature counts, timeline and traffic distributions, filtered bounded packet-header inspector.
+- Explainable aggregate indicators, SHA-256 capture identification, JSON/typed CSV/print-ready report.
+- Configurable stricter limits, optional temporary SQLite aggregate storage, processing and cleanup regression tests.
+- Synthetic examples, local setup guide, deterministic allowlisted ZIP builder and archive SHA-256 verification.
+
+## Limits
+
+16 MiB capture, 200,000 records and bounded aggregate groups; no multi-gigabyte support, live capture, reassembly, decryption, sensitive payload extraction, external requests or automatic security verdicts. Browser print is client-side. SQLite is optional and did not reduce final PHP allocation in the prior synthetic benchmark. No built-in multi-user authentication. No guarantees of real-world protocol accuracy or public-deployment security.
+
+## Verification and release gates
+
+See [development status](docs/development-status.md) for verified test evidence and [deployment](docs/deployment.md) for clean-install steps. Candidate CI tests do not replace manual browser/XAMPP validation, licensing approval, human PR review and approval to publish stable. Keep the release candidate on the feature branch until those gates are resolved.

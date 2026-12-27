@@ -53,3 +53,33 @@ jobs:
         run: php -d memory_limit=128M tests/security_regression.php
       - name: M01–M13 local HTTP integration checks
         run: python3 tests/http_upload.py
+  release-candidate:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        php: ['8.2','8.3','8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '${{ matrix.php }}'
+          extensions: pdo_sqlite
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fresh extracted release candidate acceptance
+        run: python tests/release_acceptance.py
+      - name: Build candidate ZIP and checksum
+        if: matrix.os == 'ubuntu-latest' && matrix.php == '8.4'
+        run: python scripts/build_release.py
+      - name: Store candidate CI artifact (not a GitHub Release)
+        if: matrix.os == 'ubuntu-latest' && matrix.php == '8.4'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PCAP-Lookup-v1.0.0-rc.1
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
