@@ -4,7 +4,7 @@
 
 This is a release candidate intended for local, single-user offline analysis.
 No credentials, Composer, database server, external API or live capture driver is required.
-Do not expose the PHP development server or this candidate to other hosts.
+Do not expose the PHP development server to other hosts or deploy this candidate as an anonymous public service. A restricted remote evaluation is described below and has not been independently verified.
 The application has CSRF controls, not a multi-user authentication system.
 
 ## Prerequisites
@@ -54,6 +54,72 @@ For an advanced local Apache configuration, the document root must be the
 package's public directory only; restrict directory access to local clients
 and keep all temporary/session directories private. Do not copy the entire
 repository into htdocs. Apache/XAMPP configuration is not covered by the CLI CI test.
+
+
+## Private hosting evaluation (cPanel, shared hosting or VPS)
+
+The supported deployment is local and single-user. This section is an **unverified
+private hosting checklist**, not approval for public production use. Do not accept
+anonymous uploads or use real/sensitive captures on an unreviewed remote server.
+Remote hosting sends the capture to that server; offline analysis does not mean
+the bytes stay on your own computer.
+
+### cPanel / shared hosting, without SSH
+
+1. Download the reviewed candidate archive or source ZIP from GitHub. Use File
+   Manager to upload and extract it into a private directory under your account
+   home, not inside an existing website's public HTML folder.
+2. Ask the hosting provider to configure a dedicated, access-restricted hostname
+   (for example `pcap.example.com`) with its actual document root pointing only
+   to the extracted project's `public/` directory. The application routes expect
+   `/` or `/index.php`, not `/pcap/` or `/public/` URL prefixes.
+3. Before any remote access is allowed, require an administrator-managed private
+   access boundary (VPN or authenticated gateway), HTTPS, and restriction to the
+   authorized operator. Protect every route and static path, not only the index.
+   If the provider cannot enforce that boundary and isolate the project, keep it
+   local. There is no built-in login, account management or tenant isolation.
+4. Select supported 64-bit PHP 8.2–8.4 and standard extensions. PDO SQLite is
+   optional. No MySQL database, Composer, Python or Node is required at runtime.
+   Ask the provider to configure the PHP settings below for this isolated site.
+5. Check private upload, session and system temporary directories, ownership,
+   permissions and available space. Confirm the server cannot serve project
+   source, temporary files, reports or configuration. Do not use world-writable
+   permissions or add captures to the website's document root.
+6. Use only the synthetic demonstration fixtures for initial private checks.
+   Confirm the expected results in First analysis, and have an administrator
+   verify the access boundary, request/resource limits and cleanup before any
+   authorized operational use. Do not launch a public service from this RC.
+
+Illustrative account layout (the provider must support this document-root location):
+
+    /home/ACCOUNT/pcap-lookup/
+        public/    # only document root
+        src/       # not served
+        docs/
+        tests/
+    /home/ACCOUNT/private-temp/  # not served; restrict to the PHP account
+
+Suggested PHP values for the existing capture ceiling, subject to provider limits:
+
+    file_uploads = On
+    upload_max_filesize = 18M
+    post_max_size = 20M
+    memory_limit = 128M
+    display_errors = Off
+
+Configure private temporary/session paths and server-side request body, execution
+time, concurrency, resource quotas, logging and stale-file cleanup separately.
+PHP-FPM/Apache/proxy limits may be stricter. The application's 16 MiB / 200,000
+record ceilings still apply. Do not raise these limits to bypass rejected files.
+Check that HTTPS reaches PHP as HTTPS for secure session cookies.
+
+### Private VPS alternative
+
+For remote personal use, prefer keeping the verified loopback setup on a private
+machine and reaching it through an administrator-approved private access channel.
+Do not bind the PHP development server to a public interface. A production-style
+web server configuration needs an independent deployment and security review;
+no tested public Apache/Nginx configuration is supplied by this release.
 
 ## Verify candidate archive
 
