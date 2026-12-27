@@ -1,4 +1,4 @@
-# Development status — release candidate
+# Development status — merged release candidate
 
 **Creator:** Maloy Roy Orko | Web Security Insights
 
@@ -6,21 +6,27 @@
 
 | Milestone | Status | Evidence |
 | --- | --- | --- |
-| M00 — Foundation | Implemented; automated acceptance passed; human review pending | MIT license, repository conventions, security policy, CI and packaging checks verified. |
-| M01 — Secure upload/UI | Implemented; automated acceptance passed; PR review pending | UploadController, monochrome theme, bounded aggregation, local HTTP suite; see CI evidence below. |
-| M02 — Classic PCAP parser | Implemented; automated acceptance passed; PR review pending | Dedicated reader and 131 regression assertions per PHP version; see CI evidence below. |
-| M03 — PCAPNG | Implemented; automated acceptance passed; PR review pending | SHB/IDB/EPB/SPB, mixed sections/interfaces; 154 assertions per PHP version; see CI below. |
-| M04 — Link and network decoding | Implemented; automated acceptance passed; PR review pending | Eight link types, bounded IPv4/IPv6, ARP, VLAN and fragments; 494 assertions per PHP version. |
-| M05 — Transport decoding | Implemented; automated acceptance passed; PR review pending | TCP/UDP/ICMP/ICMPv6 headers, lengths, flags and type/code stats; 778 assertions per PHP version. |
-| M06 — IP conversations | Implemented; automated acceptance passed; PR review pending | Canonical direction, IP pairs, peer counts, observed times and production group cap regression; 171 assertions per PHP version. |
-| M07 — Application metadata | Implemented; automated acceptance passed; PR review pending | Packet-local DNS, HTTP/1, TLS signatures and separate port hints; 267 assertions per PHP version. |
-| M08 — Traffic analytics dashboard | Implemented; automated acceptance passed; PR review pending | Bounded UTC buckets, reconciled distributions, local metric switch; 233 assertions per PHP version. |
-| M09 — Packet inspector and search | Implemented; automated acceptance passed; PR review pending | Exact filters, bounded pages, capture-relative evidence; 69 assertions per PHP version. |
-| M10 — Explainable anomaly rules | Implemented; automated acceptance passed; PR review pending | Five configurable aggregate indicators; 59 assertions per PHP version. |
-| M11 — Reports and exports | Implemented; automated acceptance passed; PR review pending | Aggregate JSON, typed CSV and printable HTML; SHA-256; 46 assertions per PHP version. |
-| M12 — Large-capture processing | Implemented; automated acceptance passed; PR review pending | 39 assertions per PHP version; both backends passed 200,000-record stress test. |
-| M13 — Security regression testing | Implemented; automated acceptance passed; PR review pending | 379 assertions per PHP version and expanded HTTP integration; see CI evidence below. |
-| M14 — Release and deployment | Candidate implemented; automated acceptance passed; stable release gated | Linux/Windows clean-install CI passed; MIT selected; human review and stable approval pending. |
+| M00 — Foundation | Implemented; automated acceptance passed; merged | MIT license, repository conventions, security policy, CI and packaging checks verified. |
+| M01 — Secure upload/UI | Implemented; automated acceptance passed; merged | UploadController, monochrome theme, bounded aggregation, local HTTP suite; see CI evidence below. |
+| M02 — Classic PCAP parser | Implemented; automated acceptance passed; merged | Dedicated reader and 131 regression assertions per PHP version; see CI evidence below. |
+| M03 — PCAPNG | Implemented; automated acceptance passed; merged | SHB/IDB/EPB/SPB, mixed sections/interfaces; 154 assertions per PHP version; see CI below. |
+| M04 — Link and network decoding | Implemented; automated acceptance passed; merged | Eight link types, bounded IPv4/IPv6, ARP, VLAN and fragments; 494 assertions per PHP version. |
+| M05 — Transport decoding | Implemented; automated acceptance passed; merged | TCP/UDP/ICMP/ICMPv6 headers, lengths, flags and type/code stats; 778 assertions per PHP version. |
+| M06 — IP conversations | Implemented; automated acceptance passed; merged | Canonical direction, IP pairs, peer counts, observed times and production group cap regression; 171 assertions per PHP version. |
+| M07 — Application metadata | Implemented; automated acceptance passed; merged | Packet-local DNS, HTTP/1, TLS signatures and separate port hints; 267 assertions per PHP version. |
+| M08 — Traffic analytics dashboard | Implemented; automated acceptance passed; merged | Bounded UTC buckets, reconciled distributions, local metric switch; 233 assertions per PHP version. |
+| M09 — Packet inspector and search | Implemented; automated acceptance passed; merged | Exact filters, bounded pages, capture-relative evidence; 69 assertions per PHP version. |
+| M10 — Explainable anomaly rules | Implemented; automated acceptance passed; merged | Five configurable aggregate indicators; 59 assertions per PHP version. |
+| M11 — Reports and exports | Implemented; automated acceptance passed; merged | Aggregate JSON, typed CSV and printable HTML; SHA-256; 46 assertions per PHP version. |
+| M12 — Large-capture processing | Implemented; automated acceptance passed; merged | 39 assertions per PHP version; both backends passed 200,000-record stress test. |
+| M13 — Security regression testing | Implemented; automated acceptance passed; merged | 379 assertions per PHP version and expanded HTTP integration; see CI evidence below. |
+| M14 — Release and deployment | Candidate implemented; automated acceptance passed; stable release gated | Linux/Windows clean-install CI passed; MIT selected; merged; manual validation and stable approval pending. |
+
+## Maintainer-authorized merge and final engineering conclusion
+
+- [PR #16](https://github.com/Maloyroyorko/PCAP-Lookup/pull/16) merged into main at `74765622fd817b2f0d2f46fd5fb5439e513497f2` with explicit maintainer authorization. The exact pre-merge head `a75d5204fee40b8ae589d06b727f03930e4b02cb` passed [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52057463663) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52057469905). Historical milestone verification below records the status at each earlier test; references to draft/review pending describe those historical checkpoints, not the current PR state.
+- The intended local, passive, raw PHP traffic-summary MVP is implemented: communicating IPs, bidirectional groups, observed protocol and port summaries, timing and byte totals, bounded inspector, explainable indicators and reports. All 15 M00–M14 engineering milestones passed automated acceptance for the candidate. Scope does not include live capture, stream reconstruction, decryption, sensitive payload extraction, multi-gigabyte captures or multi-user/public hosting.
+- Merge authorization is not an independent security audit or proof of real-world parser completeness. Manual browser/XAMPP Apache validation, Kali distribution verification, reference-tool comparisons and diverse authorized real captures remain outstanding. Stable version publication requires explicit approval after those checks; do not describe this candidate as a mature replacement for full-featured packet-analysis tools.
 
 ## M00 verification — 27 December 2026
 
@@ -148,7 +154,7 @@
 
 GitHub Actions for commit `f9fd5fd7adb9628514166c888b48ee8880cd906f` completed with conclusion **success** on the feature branch (PHP syntax checks and synthetic PCAP smoke tests across configured PHP versions).
 
-**This does not establish a production-ready application.** HTTP uploads have now been tested using synthetic fixtures; diverse real-world captures, visual browser review and production deployment remain outside this acceptance. Maintain draft PR #16 until review.
+**This does not establish a production-ready application.** HTTP uploads have now been tested using synthetic fixtures; diverse real-world captures, visual browser review and production deployment remain outside this acceptance. The historical alpha checks predate the maintainer-authorized merge.
 
 ## Reproducible local use
 
@@ -156,7 +162,7 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 
 ## Review
 
-- [Draft PR #16](https://github.com/Maloyroyorko/PCAP-Lookup/pull/16)
+- [Merged PR #16](https://github.com/Maloyroyorko/PCAP-Lookup/pull/16)
 - [M01 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/2)
 - [M02 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/3)
 

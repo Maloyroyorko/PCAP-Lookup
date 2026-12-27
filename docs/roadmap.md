@@ -15,7 +15,7 @@
 - [x] Malformed and negative tests (existing regression suites)
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52057305774))
-- [ ] Human PR review
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M01 - Secure upload & dashboard skeleton
 
@@ -28,7 +28,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51546124457))
-- [ ] Human PR review
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M02 - Classic PCAP reader
 
@@ -41,7 +41,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51547057221))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M03 - PCAPNG reader
 
@@ -54,7 +54,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51621383640))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M04 - Link and network decoders
 
@@ -67,7 +67,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51624794122))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M05 - Transport decoders
 
@@ -80,7 +80,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51626277341))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M06 - IP conversation engine
 
@@ -93,7 +93,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51627763652))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M07 - Application metadata
 
@@ -106,7 +106,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51747381669))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M08 - Traffic analytics dashboard
 
@@ -119,7 +119,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51748456047))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M09 - Packet inspector & search
 
@@ -132,7 +132,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51912529690))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M10 - Explainable anomaly rules
 
@@ -145,7 +145,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51915665395))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M11 - Reports & exports
 
@@ -158,7 +158,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51916379459))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M12 - Large-capture processing
 
@@ -171,7 +171,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51922156190))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M13 - Security regression testing
 
@@ -184,7 +184,7 @@
 - [x] Malformed and negative tests
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/51995484026))
-- [ ] PR review (draft #16)
+- [x] Maintainer-authorized merge (PR #16)
 
 ## M14 - Release and deployment
 
@@ -197,4 +197,5 @@
 - [x] Malformed and negative tests (existing integration suite)
 - [x] Documentation
 - [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52052252748))
-- [ ] Human review (PR #16) and stable release approval
+- [x] Maintainer-authorized merge (PR #16)
+- [ ] Manual release validation and explicit stable publication approval

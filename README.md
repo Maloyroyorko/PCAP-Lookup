@@ -4,7 +4,7 @@
 
 **Creator:** Maloy Roy Orko | Web Security Insights
 
-> **Status:** v1.0.0-rc.1 candidate on the development branch. M00–M14 automated acceptance passed, including fresh extracted installations on Linux and Windows. MIT license selected; stable release requires human PR #16 review, merge and explicit publication approval. See [development status](docs/development-status.md).
+> **Status:** v1.0.0-rc.1 candidate merged into `main` with maintainer authorization ([PR #16](https://github.com/Maloyroyorko/PCAP-Lookup/pull/16)). M00–M14 automated engineering acceptance passed, including fresh extracted installations on Linux and Windows. Licensed under MIT. Stable publication remains gated by manual validation and explicit stable approval. See [development status](docs/development-status.md).
 
 ## Goals
 

@@ -19,7 +19,7 @@ Candidate prepared for maintainer evaluation, not a stable public release. Licen
 
 ## Verification and release gates
 
-See [development status](docs/development-status.md) for verified test evidence and [deployment](docs/deployment.md) for clean-install steps. Candidate CI tests do not replace manual browser/XAMPP validation, human PR review and approval to publish stable. Keep the release candidate on the feature branch until those gates are resolved.
+See [development status](docs/development-status.md) for verified test evidence and [deployment](docs/deployment.md) for clean-install steps. Candidate CI tests do not replace manual browser/XAMPP validation, human PR review and approval to publish stable. PR #16 is merged into main with maintainer authorization; stable publication remains gated.
 
 ## Verified candidate implementation
 
@@ -31,4 +31,4 @@ The checksum above is specific to the tested implementation commit; rebuilding a
 
 Tested commit `a57541673de76c9faff6b92c67f497be4a18dd0b`: [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52057305774) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52057311141) both succeeded (18/18 jobs). Existing PHP 8.2/8.3/8.4 regression matrices and 12 Linux/Windows extracted-install jobs passed. All 12 candidate logs confirmed MIT license and security policy preservation, 65 allowlisted package files, and identical archive SHA-256 `432b83fa985289babd496b0975232dfbc13a9c213c017bc94cb5d87464b6eebc`. [Candidate artifact](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52057305774/artifacts/17955390516) (temporary CI artifact, not stable release).
 
-Human PR review, merge and explicit stable publication approval remain pending. The exact archive checksum changes when documentation changes.
+Maintainer-authorized PR #16 merge is complete. Manual validation and explicit stable publication approval remain pending. The exact archive checksum changes when documentation changes.

@@ -100,7 +100,7 @@ deployment or live network capture is performed.
 ## Before a stable release
 
 - MIT license selected and included in the source and candidate package.
-- Review and approve PR #16, complete M00 foundation checks, and merge into main.
+- PR #16 merged into main with maintainer authorization; M00 foundation checks passed.
 - Verify CI on the intended release commit, review the platform guides and manually
   test the browser and XAMPP/Apache configuration if advertised.
 - Review real-world authorized capture accuracy and operational constraints.
