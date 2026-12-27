@@ -47,7 +47,7 @@ PowerShell:
 
 Adjust the PHP path to your actual XAMPP installation. If PDO SQLite is unavailable,
 select the memory backend; optionally enable the installed pdo_sqlite extension
-in the PHP configuration shown by php --ini. Restart the PHP process after edits.
+in the PHP configuration shown by php --ini. On Windows, use a private temporary directory with appropriate Windows filesystem ACLs; POSIX mode bits alone do not enforce Windows access restrictions. Restart the PHP process after edits.
 Open http://127.0.0.1:8080 and stop the process with Ctrl+C.
 
 For an advanced local Apache configuration, the document root must be the

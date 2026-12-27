@@ -42,6 +42,12 @@ def run():
                 "PCAPNG demo not installed")
         # The same fixture bytes are uploaded by the existing full local HTTP suite.
         # Running from the extracted package requires no source checkout or Composer.
+        private = temp / "private aggregate storage"
+        private.mkdir(mode=0o700)
+        subprocess.run(["php", "-d", "memory_limit=128M", "-d",
+                        "upload_tmp_dir=" + private.as_posix(),
+                        str(fresh / "tests/processing_limits.php")],
+                       cwd=fresh, check=True, timeout=120)
         subprocess.run([sys.executable, str(fresh / "tests/http_upload.py")],
                        cwd=fresh, check=True, timeout=180)
         print("M14 package acceptance passed: deterministic ZIP, SHA-256, "

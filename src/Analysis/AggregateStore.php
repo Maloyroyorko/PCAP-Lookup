@@ -39,13 +39,15 @@ final class SqliteAggregateStore implements AggregateStore
     public function __construct()
     {
         if (!ProcessingOptions::sqliteAvailable()) throw new RuntimeException('PDO SQLite is not available.');
-        $root=ini_get('upload_tmp_dir')?:sys_get_temp_dir();
-        $dir=rtrim($root,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'pcap-aggregate-'.bin2hex(random_bytes(16));
+        $root=realpath(ini_get('upload_tmp_dir')?:sys_get_temp_dir());
+        if ($root===false || !is_dir($root)) throw new RuntimeException('Invalid aggregate temporary directory.');
+        $dir=rtrim($root,'/\\').DIRECTORY_SEPARATOR.'pcap-aggregate-'.bin2hex(random_bytes(16));
         if (!@mkdir($dir,0700)) throw new RuntimeException('Could not create private aggregate workspace.');
         $this->directory=$dir;
         try {
-            $this->db=new PDO('sqlite:'.$dir.'/aggregates.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
-            @chmod($dir.'/aggregates.sqlite',0600);
+            $database=$dir.DIRECTORY_SEPARATOR.'aggregates.sqlite';
+            $this->db=new PDO('sqlite:'.$database,null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+            @chmod($database,0600);
             // Ephemeral single-writer store, bounded page cache and database size (64 MiB).
             // No durability promise; a failed/cancelled request discards the workspace.
             $this->db->exec('PRAGMA page_size=4096');
@@ -92,7 +94,7 @@ final class SqliteAggregateStore implements AggregateStore
         $this->db=null;
         if ($this->directory!==null) {
             foreach (['aggregates.sqlite','aggregates.sqlite-journal','aggregates.sqlite-wal','aggregates.sqlite-shm'] as $name) {
-                $path=$this->directory.'/'.$name;
+                $path=$this->directory.DIRECTORY_SEPARATOR.$name;
                 if (is_file($path)) @unlink($path);
             }
             @rmdir($this->directory);
