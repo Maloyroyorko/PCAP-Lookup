@@ -6,7 +6,7 @@
 
 | Milestone | Status | Evidence |
 | --- | --- | --- |
-| M00 — Foundation | Implemented; verification pending | MIT license, repository conventions, security policy, CI and packaging checks; human PR review pending. |
+| M00 — Foundation | Implemented; automated acceptance passed; human review pending | MIT license, repository conventions, security policy, CI and packaging checks verified. |
 | M01 — Secure upload/UI | Implemented; automated acceptance passed; PR review pending | UploadController, monochrome theme, bounded aggregation, local HTTP suite; see CI evidence below. |
 | M02 — Classic PCAP parser | Implemented; automated acceptance passed; PR review pending | Dedicated reader and 131 regression assertions per PHP version; see CI evidence below. |
 | M03 — PCAPNG | Implemented; automated acceptance passed; PR review pending | SHB/IDB/EPB/SPB, mixed sections/interfaces; 154 assertions per PHP version; see CI below. |
@@ -21,6 +21,12 @@
 | M12 — Large-capture processing | Implemented; automated acceptance passed; PR review pending | 39 assertions per PHP version; both backends passed 200,000-record stress test. |
 | M13 — Security regression testing | Implemented; automated acceptance passed; PR review pending | 379 assertions per PHP version and expanded HTTP integration; see CI evidence below. |
 | M14 — Release and deployment | Candidate implemented; automated acceptance passed; stable release gated | Linux/Windows clean-install CI passed; MIT selected; human review and stable approval pending. |
+
+## M00 verification — 27 December 2026
+
+- Tested commit `a57541673de76c9faff6b92c67f497be4a18dd0b`: [push CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52057305774) and [PR CI](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52057311141) both succeeded (18/18 jobs). Existing PHP 8.2/8.3/8.4 regression matrices and 12 Linux/Windows extracted-install jobs passed. All 12 candidate logs confirmed MIT license and security policy preservation, 65 allowlisted package files, and identical archive SHA-256 `432b83fa985289babd496b0975232dfbc13a9c213c017bc94cb5d87464b6eebc`. [Candidate artifact](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52057305774/artifacts/17955390516) (temporary CI artifact, not stable release).
+- Maintainer explicitly selected MIT. Full license with 2026 Maloy Roy Orko | Web Security Insights copyright notice committed. Root security policy and contribution/release documentation updated; package fails if required source files are missing and acceptance verifies exact license/policy preservation. No runtime analyzer changes.
+- Repository foundation acceptance includes existing synthetic positive and negative tests, architecture, conventions, and CI. Human review and merge into main are not yet completed; issue #1 remains open. Stable publication requires separate explicit approval.
 
 ## M01 verification — 24 December 2026
 
@@ -177,3 +183,5 @@ Run `php -d upload_max_filesize=18M -d post_max_size=20M -d memory_limit=128M -S
 - [M13 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/14)
 
 - [M14 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/15)
+
+- [M00 issue](https://github.com/Maloyroyorko/PCAP-Lookup/issues/1)

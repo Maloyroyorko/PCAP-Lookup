@@ -14,7 +14,7 @@
 - [x] Unit/integration tests and synthetic fixtures
 - [x] Malformed and negative tests (existing regression suites)
 - [x] Documentation
-- [ ] CI verification
+- [x] CI passing ([verified run](https://github.com/Maloyroyorko/PCAP-Lookup/actions/runs/52057305774))
 - [ ] Human PR review
 
 ## M01 - Secure upload & dashboard skeleton
