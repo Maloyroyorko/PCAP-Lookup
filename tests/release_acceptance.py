@@ -45,7 +45,7 @@ def run():
         private = temp / "private aggregate storage"
         private.mkdir(mode=0o700)
         subprocess.run(["php", "-d", "memory_limit=128M", "-d",
-                        "upload_tmp_dir=" + private.as_posix(),
+                        f'upload_tmp_dir="{private.resolve().as_posix()}"',
                         str(fresh / "tests/processing_limits.php")],
                        cwd=fresh, check=True, timeout=120)
         subprocess.run([sys.executable, str(fresh / "tests/http_upload.py")],

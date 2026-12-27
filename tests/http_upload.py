@@ -119,7 +119,7 @@ def run():
             server = subprocess.Popen(
                 ["php", "-d", "upload_max_filesize=18M", "-d", "post_max_size=20M",
                  "-d", "memory_limit=128M", "-d", "display_errors=0",
-                 "-d", f"upload_tmp_dir={uploads.as_posix()}", "-d", f"session.save_path={sessions.as_posix()}",
+                 "-d", f'upload_tmp_dir="{uploads.resolve().as_posix()}"', "-d", f'session.save_path="{sessions.resolve().as_posix()}"',
                  "-S", f"127.0.0.1:{port}", "-t", str(ROOT / "public")],
                 cwd=ROOT, stdout=log, stderr=log,
             )
