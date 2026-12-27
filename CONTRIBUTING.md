@@ -10,4 +10,4 @@
 6. Never commit sensitive captures, secrets, or personal information.
 7. PRs are merged only after review and passing checks.
 
-**License not yet selected; do not assume reuse rights.**
+The project is licensed under the [MIT License](LICENSE). Preserve applicable copyright and license notices. Submit only contributions you have the right to provide. For security-sensitive reports see [SECURITY.md](SECURITY.md).
